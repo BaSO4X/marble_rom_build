@@ -139,6 +139,9 @@ done
 echo -e "${Red}- 去除 AVB2.0 校验"
 "$GITHUB_WORKSPACE"/tools/vbmeta-disable-verification "$GITHUB_WORKSPACE"/firmware/images/vbmeta.img
 "$GITHUB_WORKSPACE"/tools/vbmeta-disable-verification "$GITHUB_WORKSPACE"/firmware/images/vbmeta_system.img
+# 解压 6.6 内核的 boot.img
+echo -e "${Red}- 解压 boot.img"
+$a7z x "$GITHUB_WORKSPACE"/files/kernel66/boot.zip -o"$GITHUB_WORKSPACE"/firmware/images boot.img
 ### 解包结束
 
 ### 写入变量
