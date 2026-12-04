@@ -1,2 +1,0 @@
-# 超过 GitHub 单文件 100MiB 限制，改由 CI 从 Release 拉取
-files/kernel66/vendor_dlkm/lib/modules/qca_cld3_qca6490.ko
