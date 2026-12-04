@@ -458,4 +458,3 @@ rom_name="marble_HyperT-${port_os_version}-BaSO4-${zip_md5}.zip"
 sudo mv "$GITHUB_WORKSPACE"/zip/marble_HyperT-${port_os_version}-BaSO4.zip "$GITHUB_WORKSPACE"/zip/"${rom_name}"
 echo "rom_name=$rom_name" >>$GITHUB_ENV
 ### 输出刷机包结束
-
