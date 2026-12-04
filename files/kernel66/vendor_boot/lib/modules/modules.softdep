@@ -1,0 +1,3 @@
+softdep pinctrl_msm pre: qcom-pdc
+softdep sched_walt pre: socinfo
+softdep smem pre: qcom_hwspinlock

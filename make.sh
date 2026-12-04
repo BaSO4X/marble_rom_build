@@ -256,6 +256,123 @@ mkdir -p "$GITHUB_WORKSPACE"/images
 echo "处理GPU驱动file_contexts与fs_config"
 sudo tee -a "$GITHUB_WORKSPACE"/images/config/vendor_file_contexts < "$GITHUB_WORKSPACE"/files/vendor_file_contexts >/dev/null
 sudo tee -a "$GITHUB_WORKSPACE"/images/config/vendor_fs_config < "$GITHUB_WORKSPACE"/files/vendor_fs_config >/dev/null
+# 更换 6.6 内核（文件树由 tools/unpack_kernel66.py 从 6.6 发行包还原）
+echo "开始更换 6.6 内核"
+k66="$GITHUB_WORKSPACE"/files/kernel66
+if [[ ! -f "$k66"/manifest.json ]]; then
+  echo -e "${Red}- 缺少 files/kernel66，请先运行 tools/unpack_kernel66.py"
+  exit 1
+fi
+# 超过 GitHub 单文件限制的模块从 Release 补拉
+big_wifi="$k66"/vendor_dlkm/lib/modules/qca_cld3_qca6490.ko
+if [[ ! -f "$big_wifi" ]]; then
+  echo -e "${Yellow}- 下载 qca_cld3_qca6490.ko"
+  curl -s https://api.github.com/repos/BaSO4X/Backup/releases/tags/marble66 \
+    | grep -o 'https://[^"]*qca_cld3_qca6490\.ko' \
+    | xargs -I {} aria2c -x16 -s16 -o qca_cld3_qca6490.ko {} -d "$(dirname "$big_wifi")" || exit 1
+  [[ -f "$big_wifi" ]] || { echo -e "${Red}- qca_cld3_qca6490.ko 下载失败"; exit 1; }
+fi
+# 先删：底包 5.10 遗留模块不能与 6.6 混跑
+while IFS=$'\t' read -r del_part del_rel; do
+  [[ -n "$del_part" ]] || continue
+  sudo rm -f "$GITHUB_WORKSPACE/images/$del_part/$del_rel"
+done < "$k66"/delete-manifest.txt
+# 再铺 vendor 与 vendor_dlkm
+\cp -rf "$k66"/vendor/* "$GITHUB_WORKSPACE"/images/vendor/
+\cp -rf "$k66"/vendor_dlkm/* "$GITHUB_WORKSPACE"/images/vendor_dlkm/
+# 新增 .so 的 SELinux 标签（替换件继承底包既有元数据，不在此处追加）
+sudo tee -a "$GITHUB_WORKSPACE"/images/config/vendor_file_contexts >/dev/null <<'EOF'
+/vendor/lib64/android\.hardware\.common-V2-ndk\.so u:object_r:same_process_hal_file:s0
+/vendor/lib64/libmrpc_heap\.so u:object_r:same_process_hal_file:s0
+/vendor/lib64/vendor\.qti\.hardware\.dsp-V1-ndk\.so u:object_r:same_process_hal_file:s0
+/vendor/lib64/libmarble_touch_compat\.so u:object_r:vendor_file:s0
+/vendor/lib64/libmb_blfix\.so u:object_r:vendor_file:s0
+/vendor/lib64/libmink_marble_66\.so u:object_r:vendor_file:s0
+/vendor/lib/modules/.* u:object_r:vendor_file:s0
+EOF
+sudo tee -a "$GITHUB_WORKSPACE"/images/config/vendor_fs_config >/dev/null <<'EOF'
+vendor/lib64/android.hardware.common-V2-ndk.so 0 0 0644
+vendor/lib64/libmrpc_heap.so 0 0 0644
+vendor/lib64/vendor.qti.hardware.dsp-V1-ndk.so 0 0 0644
+vendor/lib64/libmarble_touch_compat.so 0 0 0644
+vendor/lib64/libmb_blfix.so 0 0 0644
+vendor/lib64/libmink_marble_66.so 0 0 0644
+vendor/lib/modules/.* 0 0 0644
+EOF
+# dtbo 与 recovery 直接覆盖（recovery 必须用 6.6 配套的 Skyward）
+sudo cp -f "$k66"/dtbo.img "$GITHUB_WORKSPACE"/firmware/images/dtbo.img
+sudo cp -f "$k66"/recovery.img "$GITHUB_WORKSPACE"/firmware/images/recovery.img
+# boot：换内核。实测 boot.img 不含 bootconfig，无需处理
+echo -e "${Yellow}- 重建 boot.img"
+boot_work="$GITHUB_WORKSPACE"/boot_work
+rm -rf "$boot_work" && mkdir -p "$boot_work"
+cd "$boot_work"
+$magiskboot unpack "$GITHUB_WORKSPACE"/firmware/images/boot.img >/dev/null || exit 1
+cp -f "$k66"/boot/kernel ./kernel || exit 1
+# repack 默认输出 new-boot.img，需显式指定目标
+$magiskboot repack "$GITHUB_WORKSPACE"/firmware/images/boot.img \
+  "$boot_work"/boot.new.img >/dev/null || exit 1
+sudo cp -f "$boot_work"/boot.new.img "$GITHUB_WORKSPACE"/firmware/images/boot.img || exit 1
+if ! grep -aq 'Linux version 6\.6\.' "$GITHUB_WORKSPACE"/firmware/images/boot.img; then
+  echo -e "${Red}- boot.img 内未找到 6.6 内核版本串"
+  exit 1
+fi
+cd "$GITHUB_WORKSPACE"
+rm -rf "$boot_work"
+# vendor_boot：按清单增删 ramdisk 内模块，换内嵌 DTB，并清 bootconfig 诊断项
+echo -e "${Yellow}- 重建 vendor_boot.img"
+vb_work="$GITHUB_WORKSPACE"/vb_work
+rm -rf "$vb_work" && mkdir -p "$vb_work"
+cd "$vb_work"
+$magiskboot unpack "$GITHUB_WORKSPACE"/firmware/images/vendor_boot.img >/dev/null || exit 1
+# 实测 vendor_boot 解包后 cpio 位于 vendor_ramdisk/ramdisk.cpio
+vb_cpio="$vb_work"/vendor_ramdisk/ramdisk.cpio
+if [[ ! -f "$vb_cpio" ]]; then
+  echo -e "${Red}- 未找到 vendor_ramdisk/ramdisk.cpio"
+  exit 1
+fi
+# 生成 cpio 操作清单：ENTRY 用 ramdisk 内完整相对路径，MODE 只用权限位
+python3 - "$k66"/manifest.json "$k66"/delete-manifest.txt \
+  "$k66"/vendor_boot > "$vb_work"/cpio_ops.txt <<'PY'
+import json, os, sys
+
+manifest = json.load(open(sys.argv[1], encoding='utf-8'))
+delete_manifest = sys.argv[2]
+vb_root = sys.argv[3]
+
+for line in open(delete_manifest, encoding='utf-8'):
+    line = line.rstrip('\n')
+    if not line:
+        continue
+    part, rel = line.split('\t', 1)
+    if part != 'vendor_boot':
+        continue
+    print('rm %s' % rel)
+
+for rel, v in sorted(manifest['partitions']['vendor_boot'].items()):
+    src = os.path.join(vb_root, rel)
+    if not os.path.isfile(src):
+        sys.exit('缺少 vendor_boot 文件: %s' % rel)
+    perm = int(v['mode'], 8) & 0o7777
+    print('add %o %s %s' % (perm, rel, src))
+PY
+# 一次性传入全部命令；magiskboot 要求每条命令是单个参数
+mapfile -t cpio_ops < "$vb_work"/cpio_ops.txt
+$magiskboot cpio "$vb_cpio" "${cpio_ops[@]}" >"$vb_work"/cpio.log 2>&1 || exit 1
+vb_removed=$(grep -c 'Removed entry' "$vb_work"/cpio.log)
+vb_added=$(grep -c 'Add file' "$vb_work"/cpio.log)
+echo -e "${Blue}- vendor_boot ramdisk: 删除 $vb_removed 条, 写入 $vb_added 条"
+# 清掉 5.10 遗留的 bootconfig 诊断项（若存在）
+if [[ -f "$vb_work"/bootconfig ]]; then
+  sed -i '/kernel\.log_buf_len/d; /kernel\.qseecom_dlkm\.dyndbg/d' "$vb_work"/bootconfig
+fi
+cp -f "$k66"/dtb "$vb_work"/dtb || exit 1
+$magiskboot repack "$GITHUB_WORKSPACE"/firmware/images/vendor_boot.img \
+  "$vb_work"/vendor_boot.new.img >/dev/null || exit 1
+sudo cp -f "$vb_work"/vendor_boot.new.img "$GITHUB_WORKSPACE"/firmware/images/vendor_boot.img || exit 1
+cd "$GITHUB_WORKSPACE"
+rm -rf "$vb_work"
+echo -e "${Green}- 6.6 内核与驱动替换完成"
 # 将底包的 legacy Consumer IR 模块接入 Android 17 AIDL framework
 echo -e "${Red}- 添加 Consumer IR AIDL 适配服务"
 consumer_ir_dir="$GITHUB_WORKSPACE"/tools/consumer_ir_aidl
@@ -446,3 +563,4 @@ rom_name="marble_HyperT-${port_os_version}-BaSO4-${zip_md5}.zip"
 sudo mv "$GITHUB_WORKSPACE"/zip/marble_HyperT-${port_os_version}-BaSO4.zip "$GITHUB_WORKSPACE"/zip/"${rom_name}"
 echo "rom_name=$rom_name" >>$GITHUB_ENV
 ### 输出刷机包结束
+

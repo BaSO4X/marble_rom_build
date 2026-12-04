@@ -1,0 +1,16 @@
+# Soft dependencies extracted from modules themselves.
+softdep dwc3_msm pre: phy-generic phy-msm-snps-hs phy-msm-ssusb-qmp eud
+softdep ipam pre: arm_smmu
+softdep leds_qti_tri_led pre: pwm-qti-lpg
+softdep machine_dlkm pre: bt_fm_slim
+softdep msm_eva pre: msm-mmrm
+softdep msm_kgsl pre: arm_smmu nvmem_qfprom socinfo governor_msm_adreno_tz governor_gpubw_mon
+softdep msm_video pre: msm-mmrm
+softdep phy_msm_snps_eusb2 pre: repeater-i2c-eusb2
+softdep pinctrl_msm pre: qcom-pdc
+softdep q6_notifier_dlkm pre: qcom_q6v5_pas
+softdep qsee_ipc_irq_bridge pre: qcom_ipcc
+softdep sched_walt pre: socinfo
+softdep smem pre: qcom_hwspinlock
+softdep spcom pre: spss_utils
+softdep spss_utils pre: qcom_spss

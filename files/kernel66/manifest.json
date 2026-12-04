@@ -1,0 +1,5509 @@
+{
+ "boot_kernel": {
+  "bytes": 50813440,
+  "sha256": "7067a98c2517bc72144bebf683aed4b6d4c60a64305844601423d7fac3e13d1a"
+ },
+ "delete": {
+  "vendor_boot": [
+   "lib/modules/adsp_sleepmon.ko",
+   "lib/modules/altmode-glink.ko",
+   "lib/modules/atmel_mxt_ts.ko",
+   "lib/modules/bam_dma.ko",
+   "lib/modules/bcl_soc.ko",
+   "lib/modules/binder_gki.ko",
+   "lib/modules/binder_prio.ko",
+   "lib/modules/block2mtd.ko",
+   "lib/modules/boot_stats.ko",
+   "lib/modules/bootinfo.ko",
+   "lib/modules/bt_fm_slim.ko",
+   "lib/modules/btpower.ko",
+   "lib/modules/c1dcvs_scmi.ko",
+   "lib/modules/c1dcvs_vendor.ko",
+   "lib/modules/camcc-diwali.ko",
+   "lib/modules/camcc-waipio.ko",
+   "lib/modules/cdsp-loader.ko",
+   "lib/modules/cdsprm.ko",
+   "lib/modules/charger-ulog-glink.ko",
+   "lib/modules/chipreg.ko",
+   "lib/modules/cnss2.ko",
+   "lib/modules/cnss_nl.ko",
+   "lib/modules/cnss_plat_ipc_qmi_svc.ko",
+   "lib/modules/cnss_prealloc.ko",
+   "lib/modules/cnss_utils.ko",
+   "lib/modules/core_hang_detect.ko",
+   "lib/modules/coresight-csr.ko",
+   "lib/modules/coresight-cti.ko",
+   "lib/modules/coresight-dummy.ko",
+   "lib/modules/coresight-funnel.ko",
+   "lib/modules/coresight-hwevent.ko",
+   "lib/modules/coresight-remote-etm.ko",
+   "lib/modules/coresight-replicator.ko",
+   "lib/modules/coresight-stm.ko",
+   "lib/modules/coresight-tgu.ko",
+   "lib/modules/coresight-tmc.ko",
+   "lib/modules/coresight-tpda.ko",
+   "lib/modules/coresight-tpdm.ko",
+   "lib/modules/coresight.ko",
+   "lib/modules/cpq.ko",
+   "lib/modules/cpu_voltage_cooling.ko",
+   "lib/modules/crypto-qti-common.ko",
+   "lib/modules/crypto-qti-hwkm.ko",
+   "lib/modules/dcc_v2.ko",
+   "lib/modules/ddr_cdev.ko",
+   "lib/modules/debug_ext.ko",
+   "lib/modules/debugcc-diwali.ko",
+   "lib/modules/debugcc-waipio.ko",
+   "lib/modules/dispcc-diwali.ko",
+   "lib/modules/dwc3-msm.ko",
+   "lib/modules/ehset.ko",
+   "lib/modules/ep_pcie_drv.ko",
+   "lib/modules/eud.ko",
+   "lib/modules/extend_reclaim.ko",
+   "lib/modules/f_fs_ipc_log.ko",
+   "lib/modules/focaltech_fts.ko",
+   "lib/modules/fpc1540.ko",
+   "lib/modules/frpc-adsprpc.ko",
+   "lib/modules/fsa4480-i2c.ko",
+   "lib/modules/gcc-diwali.ko",
+   "lib/modules/gh_irq_lend.ko",
+   "lib/modules/gh_mem_notifier.ko",
+   "lib/modules/gh_virtio_backend.ko",
+   "lib/modules/glink_pkt.ko",
+   "lib/modules/glink_probe.ko",
+   "lib/modules/goodix_3626.ko",
+   "lib/modules/goodix_core.ko",
+   "lib/modules/goodix_health.ko",
+   "lib/modules/gpi.ko",
+   "lib/modules/gplaf_scmi.ko",
+   "lib/modules/gplaf_vendor.ko",
+   "lib/modules/gpucc-diwali.ko",
+   "lib/modules/gpucc-waipio.ko",
+   "lib/modules/guestvm_loader.ko",
+   "lib/modules/hdcp_qseecom.ko",
+   "lib/modules/heap_mem_ext_v01.ko",
+   "lib/modules/hung_task_enh.ko",
+   "lib/modules/hvc_gunyah.ko",
+   "lib/modules/hwkm.ko",
+   "lib/modules/hwmon.ko",
+   "lib/modules/hyp_core_ctl.ko",
+   "lib/modules/i2c-msm-geni.ko",
+   "lib/modules/i3c-master-msm-geni.ko",
+   "lib/modules/icc-test.ko",
+   "lib/modules/icnss2.ko",
+   "lib/modules/ipa_fmwk.ko",
+   "lib/modules/ir-spi.ko",
+   "lib/modules/kryo_arm64_edac.ko",
+   "lib/modules/leds-qpnp-vibrator-ldo.ko",
+   "lib/modules/leds-qti-flash.ko",
+   "lib/modules/leds-qti-tri-led.ko",
+   "lib/modules/llcc_perfmon.ko",
+   "lib/modules/lt9611uxc.ko",
+   "lib/modules/lvstest.ko",
+   "lib/modules/lzo-rle.ko",
+   "lib/modules/lzo.ko",
+   "lib/modules/mdt_loader.ko",
+   "lib/modules/memlat.ko",
+   "lib/modules/metis.ko",
+   "lib/modules/mhi.ko",
+   "lib/modules/mhi_cntrl_qcom.ko",
+   "lib/modules/mhi_dev_drv.ko",
+   "lib/modules/mhi_dev_dtr.ko",
+   "lib/modules/mhi_dev_net.ko",
+   "lib/modules/mhi_dev_netdev.ko",
+   "lib/modules/mhi_dev_uci.ko",
+   "lib/modules/mi_cnss_statistic.ko",
+   "lib/modules/mi_freqwdg.ko",
+   "lib/modules/mi_memory.ko",
+   "lib/modules/mi_power.ko",
+   "lib/modules/mi_schedule.ko",
+   "lib/modules/mi_thermal_interface.ko",
+   "lib/modules/microdump_collector.ko",
+   "lib/modules/miev.ko",
+   "lib/modules/migt.ko",
+   "lib/modules/millet_binder.ko",
+   "lib/modules/millet_core.ko",
+   "lib/modules/millet_hs.ko",
+   "lib/modules/millet_oem_cgroup.ko",
+   "lib/modules/millet_pkg.ko",
+   "lib/modules/millet_sig.ko",
+   "lib/modules/modules.load.recovery",
+   "lib/modules/msm-geni-se.ko",
+   "lib/modules/msm-mmrm.ko",
+   "lib/modules/msm_drm.ko",
+   "lib/modules/msm_ext_display.ko",
+   "lib/modules/msm_kgsl.ko",
+   "lib/modules/msm_lmh_dcvs.ko",
+   "lib/modules/msm_memshare.ko",
+   "lib/modules/msm_performance.ko",
+   "lib/modules/msm_rng.ko",
+   "lib/modules/msm_sharedmem.ko",
+   "lib/modules/msm_show_epoch.ko",
+   "lib/modules/msm_show_resume_irq.ko",
+   "lib/modules/msm_sysstats.ko",
+   "lib/modules/mtd.ko",
+   "lib/modules/mtd_blkdevs.ko",
+   "lib/modules/mtdblock.ko",
+   "lib/modules/mtdoops.ko",
+   "lib/modules/nb7vpq904m.ko",
+   "lib/modules/nfc_i2c.ko",
+   "lib/modules/nt36xxx-i2c.ko",
+   "lib/modules/nt36xxx-spi.ko",
+   "lib/modules/nvmem_qfprom.ko",
+   "lib/modules/ofpart.ko",
+   "lib/modules/panel_event_notifier.ko",
+   "lib/modules/pci-edma.ko",
+   "lib/modules/pci-msm-drv.ko",
+   "lib/modules/pdr_interface.ko",
+   "lib/modules/perf_helper.ko",
+   "lib/modules/phy-msm-snps-eusb2.ko",
+   "lib/modules/phy-msm-snps-hs.ko",
+   "lib/modules/phy-msm-ssusb-qmp.ko",
+   "lib/modules/phy-qcom-emu.ko",
+   "lib/modules/phy-qcom-ufs-qmp-14nm.ko",
+   "lib/modules/phy-qcom-ufs-qmp-v3.ko",
+   "lib/modules/phy-qcom-ufs-qmp-v4-anarok.ko",
+   "lib/modules/phy-qcom-ufs-qmp-v4-diwali.ko",
+   "lib/modules/phy-qcom-ufs-qmp-v4-lahaina.ko",
+   "lib/modules/phy-qcom-ufs-qmp-v4-parrot.ko",
+   "lib/modules/phy-qcom-ufs-qmp-v4-waipio.ko",
+   "lib/modules/pinctrl-cape.ko",
+   "lib/modules/pinctrl-diwali.ko",
+   "lib/modules/pinctrl-spmi-gpio.ko",
+   "lib/modules/pinctrl-spmi-mpp.ko",
+   "lib/modules/plh_scmi.ko",
+   "lib/modules/plh_vendor.ko",
+   "lib/modules/pm8941-pwrkey.ko",
+   "lib/modules/pmic-pon-log.ko",
+   "lib/modules/pmic_glink.ko",
+   "lib/modules/pmu_scmi.ko",
+   "lib/modules/pmu_vendor.ko",
+   "lib/modules/policy_engine.ko",
+   "lib/modules/pwm-qti-lpg.ko",
+   "lib/modules/qbt_handler.ko",
+   "lib/modules/qce50.ko",
+   "lib/modules/qcedev-mod.ko",
+   "lib/modules/qcom-cpufreq-hw-debug.ko",
+   "lib/modules/qcom-hv-haptics.ko",
+   "lib/modules/qcom-i2c-pmic.ko",
+   "lib/modules/qcom-pon.ko",
+   "lib/modules/qcom-spmi-adc5.ko",
+   "lib/modules/qcom-spmi-temp-alarm.ko",
+   "lib/modules/qcom-vadc-common.ko",
+   "lib/modules/qcom_cpuss_sleep_stats.ko",
+   "lib/modules/qcom_edac.ko",
+   "lib/modules/qcom_esoc.ko",
+   "lib/modules/qcom_gic_intr_routing.ko",
+   "lib/modules/qcom_glink.ko",
+   "lib/modules/qcom_glink_smem.ko",
+   "lib/modules/qcom_iommu_debug.ko",
+   "lib/modules/qcom_ipc_lite.ko",
+   "lib/modules/qcom_ipcc.ko",
+   "lib/modules/qcom_logbuf_vendor_hooks.ko",
+   "lib/modules/qcom_lpm.ko",
+   "lib/modules/qcom_pil_info.ko",
+   "lib/modules/qcom_pm8008-regulator.ko",
+   "lib/modules/qcom_q6v5.ko",
+   "lib/modules/qcom_q6v5_pas.ko",
+   "lib/modules/qcom_ramdump.ko",
+   "lib/modules/qcom_rimps.ko",
+   "lib/modules/qcom_smd.ko",
+   "lib/modules/qcom_soc_wdt.ko",
+   "lib/modules/qcom_sync_file.ko",
+   "lib/modules/qcom_sysmon.ko",
+   "lib/modules/qdss_bridge.ko",
+   "lib/modules/qfprom-sys.ko",
+   "lib/modules/qmi_helpers.ko",
+   "lib/modules/qnoc-diwali.ko",
+   "lib/modules/qnoc-parrot.ko",
+   "lib/modules/qpnp-amoled-regulator.ko",
+   "lib/modules/qpnp-pbs.ko",
+   "lib/modules/qrtr-gunyah.ko",
+   "lib/modules/qrtr-mhi.ko",
+   "lib/modules/qrtr-smd.ko",
+   "lib/modules/qsee_ipc_irq_bridge.ko",
+   "lib/modules/qseecom-mod.ko",
+   "lib/modules/qti-adc-tm.ko",
+   "lib/modules/qti_amoled_ecm.ko",
+   "lib/modules/qti_battery_charger_main.ko",
+   "lib/modules/qti_battery_debug.ko",
+   "lib/modules/qti_cpufreq_cdev.ko",
+   "lib/modules/qti_devfreq_cdev.ko",
+   "lib/modules/qti_qmi_cdev.ko",
+   "lib/modules/qti_qmi_sensor_v2.ko",
+   "lib/modules/qti_userspace_cdev.ko",
+   "lib/modules/radio-i2c-rtc6226-qca.ko",
+   "lib/modules/rdbg.ko",
+   "lib/modules/redriver.ko",
+   "lib/modules/regmap-spmi.ko",
+   "lib/modules/repeater-i2c-eusb2.ko",
+   "lib/modules/repeater.ko",
+   "lib/modules/rimps_log.ko",
+   "lib/modules/rproc_qcom_common.ko",
+   "lib/modules/rq_stats.ko",
+   "lib/modules/sdhci-msm.ko",
+   "lib/modules/sdpm_clk.ko",
+   "lib/modules/sensors_ssc.ko",
+   "lib/modules/sg.ko",
+   "lib/modules/shared_rail_scmi.ko",
+   "lib/modules/shared_rail_vendor.ko",
+   "lib/modules/slim-qcom-ngd-ctrl.ko",
+   "lib/modules/slimbus.ko",
+   "lib/modules/smcinvoke_mod.ko",
+   "lib/modules/smp2p.ko",
+   "lib/modules/smp2p_sleepstate.ko",
+   "lib/modules/snd-usb-audio-qmi.ko",
+   "lib/modules/soc_sleep_stats.ko",
+   "lib/modules/spi-msm-geni.ko",
+   "lib/modules/spmi-glink-debug.ko",
+   "lib/modules/spmi-pmic-arb-debug.ko",
+   "lib/modules/sps_drv.ko",
+   "lib/modules/stm_console.ko",
+   "lib/modules/stm_core.ko",
+   "lib/modules/stm_ftrace.ko",
+   "lib/modules/stm_p_basic.ko",
+   "lib/modules/stm_p_ost.ko",
+   "lib/modules/subsystem_sleep_stats.ko",
+   "lib/modules/swinfo.ko",
+   "lib/modules/synaptics_dsx.ko",
+   "lib/modules/synx-driver.ko",
+   "lib/modules/sys_pm_vx.ko",
+   "lib/modules/sysmon_subsystem_stats.ko",
+   "lib/modules/tz_log.ko",
+   "lib/modules/ucsi_glink.ko",
+   "lib/modules/ufs_qcom.ko",
+   "lib/modules/usb_bam.ko",
+   "lib/modules/usb_f_ccid.ko",
+   "lib/modules/usb_f_cdev.ko",
+   "lib/modules/usb_f_diag.ko",
+   "lib/modules/usb_f_gsi.ko",
+   "lib/modules/usb_f_qdss.ko",
+   "lib/modules/videocc-diwali.ko",
+   "lib/modules/videocc-waipio.ko",
+   "lib/modules/wlan_firmware_service.ko",
+   "lib/modules/xiaomifp.ko",
+   "lib/modules/xlogchar.ko",
+   "lib/modules/zram.ko",
+   "lib/modules/zsmalloc.ko"
+  ],
+  "vendor_dlkm": [
+   "lib/modules/binder_gki.ko",
+   "lib/modules/binder_prio.ko",
+   "lib/modules/binderinfo.ko",
+   "lib/modules/camcc-diwali.ko",
+   "lib/modules/cameralog.ko",
+   "lib/modules/coresight-hwevent.ko",
+   "lib/modules/cpq.ko",
+   "lib/modules/cs35l43_dlkm.ko",
+   "lib/modules/debugcc-diwali.ko",
+   "lib/modules/ep_pcie_drv.ko",
+   "lib/modules/focaltech_fts.ko",
+   "lib/modules/gh_virtio_backend.ko",
+   "lib/modules/goodix_3626.ko",
+   "lib/modules/goodix_core.ko",
+   "lib/modules/goodix_health.ko",
+   "lib/modules/gpi.ko",
+   "lib/modules/gplaf_scmi.ko",
+   "lib/modules/gplaf_vendor.ko",
+   "lib/modules/gpucc-diwali.ko",
+   "lib/modules/guestvm_loader.ko",
+   "lib/modules/hardwareinfo.ko",
+   "lib/modules/hdcp_qseecom.ko",
+   "lib/modules/hyp_core_ctl.ko",
+   "lib/modules/icc-test.ko",
+   "lib/modules/icnss2.ko",
+   "lib/modules/ipa_clientsm.ko",
+   "lib/modules/ipa_fmwk.ko",
+   "lib/modules/lt9611uxc.ko",
+   "lib/modules/lzo-rle.ko",
+   "lib/modules/lzo.ko",
+   "lib/modules/mhi_cntrl_qcom.ko",
+   "lib/modules/mhi_dev_drv.ko",
+   "lib/modules/mhi_dev_dtr.ko",
+   "lib/modules/mhi_dev_net.ko",
+   "lib/modules/mhi_dev_netdev.ko",
+   "lib/modules/mi_cnss_statistic.ko",
+   "lib/modules/mi_freqwdg.ko",
+   "lib/modules/microdump_collector.ko",
+   "lib/modules/migt.ko",
+   "lib/modules/miicmpfilter.ko",
+   "lib/modules/millet_binder.ko",
+   "lib/modules/millet_core.ko",
+   "lib/modules/millet_hs.ko",
+   "lib/modules/millet_oem_cgroup.ko",
+   "lib/modules/millet_pkg.ko",
+   "lib/modules/millet_sig.ko",
+   "lib/modules/minet.ko",
+   "lib/modules/miwill.ko",
+   "lib/modules/miwill_mode_redudancy.ko",
+   "lib/modules/mmrm_test_module.ko",
+   "lib/modules/msm-cvp.ko",
+   "lib/modules/msm_rng.ko",
+   "lib/modules/nt36xxx-i2c.ko",
+   "lib/modules/nt36xxx-spi.ko",
+   "lib/modules/pci-edma.ko",
+   "lib/modules/perf_helper.ko",
+   "lib/modules/phy-qcom-ufs-qmp-14nm.ko",
+   "lib/modules/phy-qcom-ufs-qmp-v3.ko",
+   "lib/modules/phy-qcom-ufs-qmp-v4-anarok.ko",
+   "lib/modules/phy-qcom-ufs-qmp-v4-lahaina.ko",
+   "lib/modules/phy-qcom-ufs-qmp-v4-parrot.ko",
+   "lib/modules/plh_scmi.ko",
+   "lib/modules/plh_vendor.ko",
+   "lib/modules/pmic_glink.ko",
+   "lib/modules/qbt_handler.ko",
+   "lib/modules/qca_cld3_qca6750.ko",
+   "lib/modules/qce50.ko",
+   "lib/modules/qcedev-mod.ko",
+   "lib/modules/qcom_esoc.ko",
+   "lib/modules/qcom_sync_file.ko",
+   "lib/modules/qdss_bridge.ko",
+   "lib/modules/qfprom-sys.ko",
+   "lib/modules/qnoc-parrot.ko",
+   "lib/modules/qpnp-amoled-regulator.ko",
+   "lib/modules/qseecom-mod.ko",
+   "lib/modules/qti-adc-tm.ko",
+   "lib/modules/radio-i2c-rtc6226-qca.ko",
+   "lib/modules/rimps_log.ko",
+   "lib/modules/rndisipam.ko",
+   "lib/modules/shared_rail_scmi.ko",
+   "lib/modules/shared_rail_vendor.ko",
+   "lib/modules/sla.ko",
+   "lib/modules/smcinvoke_mod.ko",
+   "lib/modules/soc_sleep_stats.ko",
+   "lib/modules/spmi-glink-debug.ko",
+   "lib/modules/subsystem_sleep_stats.ko",
+   "lib/modules/synaptics_dsx.ko",
+   "lib/modules/tz_log.ko",
+   "lib/modules/ucsi_glink.ko",
+   "lib/modules/usb_f_diag.ko",
+   "lib/modules/videocc-diwali.ko",
+   "lib/modules/wcd937x_dlkm.ko",
+   "lib/modules/wcd937x_slave_dlkm.ko",
+   "lib/modules/wsa881x_dlkm.ko",
+   "lib/modules/xiaomifp.ko",
+   "lib/modules/xlogchar.ko"
+  ]
+ },
+ "dtb": {
+  "bytes": 2005148,
+  "sha256": "315dffd5efbf9d9f047231f71b06aa4c1b1a45b0af86d1679fe8d4052af6b618",
+  "source_dtb_sha256": "4f61675722e69c5b1e01533db80da73fb64c6461552f22065e808db590df2093"
+ },
+ "dtbo": {
+  "bytes": 2727936,
+  "sha256": "1415e798070b18ce7bb19ea8d087ee3299a116127a0b78caf7094ecfd1c53442"
+ },
+ "kernel": "6.6.144-4k-marble-r1",
+ "partitions": {
+  "vendor": {
+   "bin/hw/vendor.xiaomi.hw.touchfeature@1.0-service": {
+    "inherit": true
+   },
+   "bin/vendor_modprobe.sh": {
+    "inherit": true
+   },
+   "etc/selinux/vendor_file_contexts": {
+    "inherit": true
+   },
+   "etc/ueventd.rc": {
+    "inherit": true
+   },
+   "lib/hw/vendor.xiaomi.sensor.citsensorservice@2.0-impl.so": {
+    "inherit": true
+   },
+   "lib64/android.hardware.common-V2-ndk.so": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:same_process_hal_file:s0",
+    "uid": 0
+   },
+   "lib64/hw/consumerir.qcom.so": {
+    "inherit": true
+   },
+   "lib64/hw/vendor.qti.hardware.qteeconnector@1.0-impl.so": {
+    "inherit": true
+   },
+   "lib64/hw/vendor.xiaomi.sensor.citsensorservice@2.0-impl.so": {
+    "inherit": true
+   },
+   "lib64/libadsprpc.so": {
+    "inherit": true
+   },
+   "lib64/libcdsprpc.so": {
+    "inherit": true
+   },
+   "lib64/libmarble_touch_compat.so": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib64/libmb_blfix.so": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib64/libmink_marble_66.so": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib64/libmrpc_heap.so": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:same_process_hal_file:s0",
+    "uid": 0
+   },
+   "lib64/libsdmcore.so": {
+    "inherit": true
+   },
+   "lib64/libsdsprpc.so": {
+    "inherit": true
+   },
+   "lib64/vendor.qti.hardware.dsp-V1-ndk.so": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:same_process_hal_file:s0",
+    "uid": 0
+   }
+  },
+  "vendor_boot": {
+   "lib/modules/arm_smmu.ko": {
+    "cpio_fields": [
+     300010,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     379328,
+     0,
+     0,
+     0,
+     0,
+     24,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/bcl_pmic5.ko": {
+    "cpio_fields": [
+     300013,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     31880,
+     0,
+     0,
+     0,
+     0,
+     25,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/bwmon.ko": {
+    "cpio_fields": [
+     300022,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     103512,
+     0,
+     0,
+     0,
+     0,
+     21,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/cfg80211.ko": {
+    "cpio_fields": [
+     300029,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     1975120,
+     0,
+     0,
+     0,
+     0,
+     24,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/clk-dummy.ko": {
+    "cpio_fields": [
+     300032,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     17112,
+     0,
+     0,
+     0,
+     0,
+     25,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/clk-qcom.ko": {
+    "cpio_fields": [
+     300033,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     368144,
+     0,
+     0,
+     0,
+     0,
+     24,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/clk-rpmh.ko": {
+    "cpio_fields": [
+     300034,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     109728,
+     0,
+     0,
+     0,
+     0,
+     24,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/cmd-db.ko": {
+    "cpio_fields": [
+     300035,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     20648,
+     0,
+     0,
+     0,
+     0,
+     22,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/cpu_hotplug.ko": {
+    "cpio_fields": [
+     300056,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     20184,
+     0,
+     0,
+     0,
+     0,
+     27,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/cqhci.ko": {
+    "cpio_fields": [
+     300058,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     84296,
+     0,
+     0,
+     0,
+     0,
+     21,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/dcvs_fp.ko": {
+    "cpio_fields": [
+     300062,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     16800,
+     0,
+     0,
+     0,
+     0,
+     23,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/debug-regulator.ko": {
+    "cpio_fields": [
+     300064,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     53824,
+     0,
+     0,
+     0,
+     0,
+     31,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/debug_symbol.ko": {
+    "cpio_fields": [
+     300014,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     205249,
+     0,
+     0,
+     0,
+     0,
+     28,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/dispcc-waipio.ko": {
+    "cpio_fields": [
+     300069,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     115448,
+     0,
+     0,
+     0,
+     0,
+     29,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/gcc-waipio.ko": {
+    "cpio_fields": [
+     300081,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     191608,
+     0,
+     0,
+     0,
+     0,
+     26,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/gdsc-regulator.ko": {
+    "cpio_fields": [
+     300082,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     35384,
+     0,
+     0,
+     0,
+     0,
+     30,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/gh_arm_drv.ko": {
+    "cpio_fields": [
+     300083,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     15608,
+     0,
+     0,
+     0,
+     0,
+     26,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/gh_ctrl.ko": {
+    "cpio_fields": [
+     300084,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     23328,
+     0,
+     0,
+     0,
+     0,
+     23,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/gh_dbl.ko": {
+    "cpio_fields": [
+     300085,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     28536,
+     0,
+     0,
+     0,
+     0,
+     22,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/gh_msgq.ko": {
+    "cpio_fields": [
+     300088,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     30280,
+     0,
+     0,
+     0,
+     0,
+     23,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/gh_rm_drv.ko": {
+    "cpio_fields": [
+     300089,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     108640,
+     0,
+     0,
+     0,
+     0,
+     25,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/gh_virt_wdt.ko": {
+    "cpio_fields": [
+     300090,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     16376,
+     0,
+     0,
+     0,
+     0,
+     27,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/hwid.ko": {
+    "cpio_fields": [
+     300107,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     23040,
+     0,
+     0,
+     0,
+     0,
+     20,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/icc-bcm-voter.ko": {
+    "cpio_fields": [
+     300113,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     22624,
+     0,
+     0,
+     0,
+     0,
+     29,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/icc-debug.ko": {
+    "cpio_fields": [
+     300114,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     20104,
+     0,
+     0,
+     0,
+     0,
+     25,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/icc-rpmh.ko": {
+    "cpio_fields": [
+     300115,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     27424,
+     0,
+     0,
+     0,
+     0,
+     24,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/iommu-logger.ko": {
+    "cpio_fields": [
+     300118,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     13264,
+     0,
+     0,
+     0,
+     0,
+     28,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/libarc4.ko": {
+    "cpio_fields": [
+     300029,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     100577,
+     0,
+     0,
+     0,
+     0,
+     23,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/llcc-qcom.ko": {
+    "cpio_fields": [
+     300125,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     58928,
+     0,
+     0,
+     0,
+     0,
+     25,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/mac80211.ko": {
+    "cpio_fields": [
+     300131,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     1939272,
+     0,
+     0,
+     0,
+     0,
+     24,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/mem-hooks.ko": {
+    "cpio_fields": [
+     300133,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     17128,
+     0,
+     0,
+     0,
+     0,
+     25,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/mem_buf.ko": {
+    "cpio_fields": [
+     300134,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     80872,
+     0,
+     0,
+     0,
+     0,
+     23,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/mem_buf_dev.ko": {
+    "cpio_fields": [
+     300135,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     160784,
+     0,
+     0,
+     0,
+     0,
+     27,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/memory_dump_v2.ko": {
+    "cpio_fields": [
+     300137,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     31560,
+     0,
+     0,
+     0,
+     0,
+     30,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/minidump.ko": {
+    "cpio_fields": [
+     300161,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     151064,
+     0,
+     0,
+     0,
+     0,
+     24,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/modules.alias": {
+    "cpio_fields": [
+     300162,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     36024,
+     0,
+     0,
+     0,
+     0,
+     26,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/modules.dep": {
+    "cpio_fields": [
+     300164,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     41871,
+     0,
+     0,
+     0,
+     0,
+     24,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/modules.load": {
+    "cpio_fields": [
+     300165,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     1702,
+     0,
+     0,
+     0,
+     0,
+     25,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/modules.softdep": {
+    "cpio_fields": [
+     300167,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     880,
+     0,
+     0,
+     0,
+     0,
+     28,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/msm_dma_iommu_mapping.ko": {
+    "cpio_fields": [
+     300170,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     27648,
+     0,
+     0,
+     0,
+     0,
+     37,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/msm_geni_serial.ko": {
+    "cpio_fields": [
+     300173,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     145936,
+     0,
+     0,
+     0,
+     0,
+     31,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/msm_qmp.ko": {
+    "cpio_fields": [
+     300178,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     49184,
+     0,
+     0,
+     0,
+     0,
+     23,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/nvmem_qcom-spmi-sdam.ko": {
+    "cpio_fields": [
+     300192,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     14440,
+     0,
+     0,
+     0,
+     0,
+     36,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/phy-generic.ko": {
+    "cpio_fields": [
+     300200,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     24488,
+     0,
+     0,
+     0,
+     0,
+     27,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/phy-qcom-ufs-qmp-v4-cape.ko": {
+    "cpio_fields": [
+     300208,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     27144,
+     0,
+     0,
+     0,
+     0,
+     40,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/phy-qcom-ufs.ko": {
+    "cpio_fields": [
+     300213,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     40120,
+     0,
+     0,
+     0,
+     0,
+     28,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/pinctrl-msm.ko": {
+    "cpio_fields": [
+     300216,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     85392,
+     0,
+     0,
+     0,
+     0,
+     27,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/pinctrl-waipio.ko": {
+    "cpio_fields": [
+     300219,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     172664,
+     0,
+     0,
+     0,
+     0,
+     30,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/proxy-consumer.ko": {
+    "cpio_fields": [
+     300228,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     22472,
+     0,
+     0,
+     0,
+     0,
+     30,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom-cpufreq-hw.ko": {
+    "cpio_fields": [
+     300234,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     48184,
+     0,
+     0,
+     0,
+     0,
+     31,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom-dcvs.ko": {
+    "cpio_fields": [
+     300235,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     125344,
+     0,
+     0,
+     0,
+     0,
+     25,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom-dload-mode.ko": {
+    "cpio_fields": [
+     300236,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     26224,
+     0,
+     0,
+     0,
+     0,
+     31,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom-ipcc.ko": {
+    "cpio_fields": [
+     300055,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     218633,
+     0,
+     0,
+     0,
+     0,
+     25,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom-pdc.ko": {
+    "cpio_fields": [
+     300239,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     32752,
+     0,
+     0,
+     0,
+     0,
+     24,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom-pmu-lib.ko": {
+    "cpio_fields": [
+     300240,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     60240,
+     0,
+     0,
+     0,
+     0,
+     28,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom-reboot-reason.ko": {
+    "cpio_fields": [
+     300242,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     16208,
+     0,
+     0,
+     0,
+     0,
+     34,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom-rng.ko": {
+    "cpio_fields": [
+     300059,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     209209,
+     0,
+     0,
+     0,
+     0,
+     24,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom-scm.ko": {
+    "cpio_fields": [
+     300243,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     210440,
+     0,
+     0,
+     0,
+     0,
+     24,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom-spmi-pmic.ko": {
+    "cpio_fields": [
+     300245,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     20112,
+     0,
+     0,
+     0,
+     0,
+     30,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom_aoss.ko": {
+    "cpio_fields": [
+     300248,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     52544,
+     0,
+     0,
+     0,
+     0,
+     25,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom_cpu_vendor_hooks.ko": {
+    "cpio_fields": [
+     300249,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     23872,
+     0,
+     0,
+     0,
+     0,
+     37,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom_cpucp.ko": {
+    "cpio_fields": [
+     300064,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     217337,
+     0,
+     0,
+     0,
+     0,
+     26,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom_dma_heaps.ko": {
+    "cpio_fields": [
+     300251,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     145072,
+     0,
+     0,
+     0,
+     0,
+     30,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom_hwspinlock.ko": {
+    "cpio_fields": [
+     300257,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     15880,
+     0,
+     0,
+     0,
+     0,
+     31,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom_ice.ko": {
+    "cpio_fields": [
+     300067,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     253841,
+     0,
+     0,
+     0,
+     0,
+     24,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom_iommu_util.ko": {
+    "cpio_fields": [
+     300259,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     116544,
+     0,
+     0,
+     0,
+     0,
+     31,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom_ipc_logging.ko": {
+    "cpio_fields": [
+     300261,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     55296,
+     0,
+     0,
+     0,
+     0,
+     32,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom_llcc_pmu.ko": {
+    "cpio_fields": [
+     300263,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     26816,
+     0,
+     0,
+     0,
+     0,
+     29,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom_rpmh.ko": {
+    "cpio_fields": [
+     300272,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     93616,
+     0,
+     0,
+     0,
+     0,
+     25,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom_tsens.ko": {
+    "cpio_fields": [
+     300277,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     77928,
+     0,
+     0,
+     0,
+     0,
+     26,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qcom_wdt_core.ko": {
+    "cpio_fields": [
+     300278,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     47280,
+     0,
+     0,
+     0,
+     0,
+     29,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qnoc-qos.ko": {
+    "cpio_fields": [
+     300284,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     10528,
+     0,
+     0,
+     0,
+     0,
+     24,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qnoc-waipio.ko": {
+    "cpio_fields": [
+     300285,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     196584,
+     0,
+     0,
+     0,
+     0,
+     27,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qrtr.ko": {
+    "cpio_fields": [
+     300291,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     151000,
+     0,
+     0,
+     0,
+     0,
+     20,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qti-fixed-regulator.ko": {
+    "cpio_fields": [
+     300295,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     17920,
+     0,
+     0,
+     0,
+     0,
+     35,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/qti-regmap-debugfs.ko": {
+    "cpio_fields": [
+     300296,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     33472,
+     0,
+     0,
+     0,
+     0,
+     34,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/reboot-mode.ko": {
+    "cpio_fields": [
+     300307,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     16616,
+     0,
+     0,
+     0,
+     0,
+     27,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/rfkill.ko": {
+    "cpio_fields": [
+     300080,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     270841,
+     0,
+     0,
+     0,
+     0,
+     22,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/rpmh-regulator.ko": {
+    "cpio_fields": [
+     300313,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     48208,
+     0,
+     0,
+     0,
+     0,
+     30,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/rtc-pm8xxx.ko": {
+    "cpio_fields": [
+     300316,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     25064,
+     0,
+     0,
+     0,
+     0,
+     26,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/sched-walt.ko": {
+    "cpio_fields": [
+     300317,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     695776,
+     0,
+     0,
+     0,
+     0,
+     26,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/secure_buffer.ko": {
+    "cpio_fields": [
+     300320,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     56928,
+     0,
+     0,
+     0,
+     0,
+     29,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/smem.ko": {
+    "cpio_fields": [
+     300328,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     25264,
+     0,
+     0,
+     0,
+     0,
+     20,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/socinfo.ko": {
+    "cpio_fields": [
+     300333,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     59504,
+     0,
+     0,
+     0,
+     0,
+     23,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/spmi-pmic-arb.ko": {
+    "cpio_fields": [
+     300337,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     79136,
+     0,
+     0,
+     0,
+     0,
+     29,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/stub-regulator.ko": {
+    "cpio_fields": [
+     300344,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     17408,
+     0,
+     0,
+     0,
+     0,
+     30,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/thermal_pause.ko": {
+    "cpio_fields": [
+     300351,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     28256,
+     0,
+     0,
+     0,
+     0,
+     29,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/tmecom-intf.ko": {
+    "cpio_fields": [
+     300352,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     35600,
+     0,
+     0,
+     0,
+     0,
+     27,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/ufs-qcom.ko": {
+    "cpio_fields": [
+     300091,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     778689,
+     0,
+     0,
+     0,
+     0,
+     24,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   },
+   "lib/modules/ufshcd-crypto-qti.ko": {
+    "cpio_fields": [
+     300356,
+     33188,
+     0,
+     0,
+     1,
+     0,
+     18136,
+     0,
+     0,
+     0,
+     0,
+     33,
+     0
+    ],
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "uid": 0
+   }
+  },
+  "vendor_dlkm": {
+   "lib/modules/6lowpan.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/8021q.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/9pnet.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/9pnet_fd.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/adsp_loader_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/adsp_sleepmon.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/altmode-glink.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/aqc111.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/arm_smmu.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/asix.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/atmel_mxt_ts.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/audio_pkt_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/audio_prm_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/audpkt_ion_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/aw862xx_haptic.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/aw8697-haptic.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/aw882xx_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ax88179_178a.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/bam_dma.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/bcl_pmic5.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/bcl_soc.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/block2mtd.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/bluetooth.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/boot_stats.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/bsd_comp.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/bt_fm_slim.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/btbcm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/btpower.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/btqca.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/btsdio.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/bwmon.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/camcc-waipio.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/camera.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/can-bcm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/can-dev.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/can-gw.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/can-raw.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/can.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/cctrng.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/cdc-acm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/cdc_eem.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/cdc_ether.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/cdc_ncm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/cdsp-loader.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/cdsprm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/cfg80211.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/charger-ulog-glink.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/chipreg.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/clk-dummy.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/clk-gate_test.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/clk-qcom.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/clk-rpmh.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/clk_test.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/cmd-db.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/cnss2.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/cnss_nl.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/cnss_plat_ipc_qmi_svc.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/cnss_prealloc.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/cnss_utils.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/core_hang_detect.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/coresight-csr.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/coresight-cti.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/coresight-dummy.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/coresight-funnel.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/coresight-remote-etm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/coresight-replicator.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/coresight-stm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/coresight-tgu.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/coresight-tmc-sec.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/coresight-tmc.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/coresight-tpda.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/coresight-tpdm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/coresight.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/cpu_hotplug.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/cpu_voltage_cooling.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/cpucp_log.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/cqhci.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/cs35l41_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/dcc_v2.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/dcvs_fp.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ddr_cdev.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/debug-regulator.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/debug_symbol.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/debugcc-waipio.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/dev_addr_lists_test.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/diag.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/dispcc-waipio.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/drm_display_helper.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/drm_dp_aux_bus.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/dwc3-msm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ehset.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/eud.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ext4-inode-test.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/f_fs_ipc_log.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/fan53555.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/fat_test.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/fpc1540.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/frpc-adsprpc.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/fsa4480-i2c.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ftdi_sio.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/fts_touch_spi.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/gcc-waipio.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/gdsc-regulator.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/gh_arm_drv.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/gh_ctrl.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/gh_dbl.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/gh_irq_lend.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/gh_mem_notifier.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/gh_msgq.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/gh_rm_drv.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/gh_virt_wdt.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/glink_pkt.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/glink_probe.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/goodix_tee.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/goodix_ts.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/governor_gpubw_mon.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/governor_msm_adreno_tz.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/gpr_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/gpucc-waipio.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/gsim.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/gunyah_loader.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/gzvm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/hci_uart.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/hdcp_qseecom_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/hdmi_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/heap_mem_ext_v01.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/hid-uclogic-test.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/hidp.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/hung_task_enh.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/hvc_gunyah.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/hwid.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/hwmon.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/i2c-msm-geni.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/i3c-master-msm-geni.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/icc-bcm-voter.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/icc-debug.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/icc-rpmh.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ieee802154.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ieee802154_6lowpan.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ieee802154_socket.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/iio-test-format.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/input_test.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/iommu-logger.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ipam.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ipanetm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ir-spi.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/kheaders.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/kunit-example-test.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/kunit-test.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/kunit.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/l2tp_core.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/l2tp_ppp.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/leds-qpnp-vibrator-ldo.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/leds-qti-flash.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/leds-qti-tri-led.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/lib_test.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/libarc4.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/llcc-qcom.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/llcc_perfmon.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/lontium-lt9611uxc.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/lpass_cdc_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/lpass_cdc_rx_macro_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/lpass_cdc_tx_macro_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/lpass_cdc_va_macro_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/lpass_cdc_wsa2_macro_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/lpass_cdc_wsa_macro_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/lvstest.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/mac80211.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/mac802154.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/machine_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/macsec.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/mbhc_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/mdt_loader.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/mem-hooks.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/mem_buf.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/mem_buf_dev.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/memlat.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/memory_dump_v2.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/mhi.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/mhi_dev_uci.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/mi_thermal_interface.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/mii.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/minidump.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/modules.alias": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/modules.blocklist": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/modules.dep": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/modules.load": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/modules.load.gki": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/modules.softdep": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/msm-eva.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/msm-mmrm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/msm_dma_iommu_mapping.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/msm_drm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/msm_ext_display.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/msm_geni_serial.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/msm_gpi.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/msm_kgsl.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/msm_lmh_dcvs.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/msm_memshare.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/msm_performance.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/msm_qmp.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/msm_sharedmem.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/msm_show_epoch.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/msm_show_resume_irq.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/msm_sysstats.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/msm_video.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/mtd.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/mtd_blkdevs.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/mtdblock.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/mtdoops.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/nb7vpq904m.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/nfc.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/nhc_dest.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/nhc_fragment.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/nhc_hop.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/nhc_ipv6.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/nhc_mobility.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/nhc_routing.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/nhc_udp.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/nvmem_qcom-spmi-sdam.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/nvmem_qfprom.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/nxp-nci.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ofpart.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/open-dice.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/panel_event_notifier.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/pci-msm-drv.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/pdr_interface.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/phy-generic.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/phy-msm-snps-eusb2.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/phy-msm-snps-hs.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/phy-msm-ssusb-qmp.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/phy-qcom-emu.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/phy-qcom-ufs-qmp-v4-cape.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/phy-qcom-ufs-qmp-v4-waipio.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/phy-qcom-ufs.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/pinctrl-msm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/pinctrl-spmi-gpio.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/pinctrl-spmi-mpp.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/pinctrl-waipio.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/pinctrl_lpi_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/pm8941-pwrkey.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/pmic-pon-log.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/policy_engine.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ppp_deflate.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ppp_generic.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ppp_mppe.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/pppox.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/pps_core.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/pptp.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/proxy-consumer.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ptp.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ptp_kvm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/pwm-qti-lpg.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/q6_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/q6_notifier_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/q6_pdr_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qca_cld3_qca6490.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qce50_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcedev-mod_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom-amoled-regulator.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom-cpufreq-hw-debug.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom-cpufreq-hw.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom-dcvs.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom-dload-mode.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom-hv-haptics.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom-i2c-pmic.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom-ipcc.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom-pdc.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom-pmu-lib.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom-pon.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom-reboot-reason.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom-rng.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom-scm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom-spmi-adc-tm5.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom-spmi-adc5.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom-spmi-pmic.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom-spmi-temp-alarm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom-vadc-common.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_aoss.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_cpu_vendor_hooks.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_cpucp.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_cpuss_sleep_stats.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_dma_heaps.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_edac.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_glink.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_glink_smem.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_glink_spss.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_hwspinlock.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_ice.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_iommu_debug.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_iommu_util.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_ipc_lite.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_ipc_logging.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_llcc_pmu.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_logbuf_vendor_hooks.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_lpm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_pd_mapper.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_pdr_msg.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_pil_info.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_pm8008-regulator.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_q6v5.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_q6v5_pas.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_ramdump.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_rpmh.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_smd.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_soc_wdt.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_spss.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_stats.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_sysmon.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_tsens.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qcom_wdt_core.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qmi_helpers.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qnoc-qos.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qnoc-waipio.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qpnp-pbs.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qrtr-gunyah.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qrtr-mhi.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qrtr-smd.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qrtr.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qsee_ipc_irq_bridge.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qseecom_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qti-fixed-regulator.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qti-regmap-debugfs.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qti_amoled_ecm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qti_battery_charger_main.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qti_battery_debug.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qti_cpufreq_cdev.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qti_devfreq_cdev.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qti_pmic_glink.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qti_qmi_cdev.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qti_qmi_sensor_v2.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qti_userspace_cdev.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/qts.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/r8152.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/r8153_ecm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/rdbg.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/reboot-mode.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/redriver.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/regmap-kunit.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/regmap-ram.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/regmap-raw-ram.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/repeater-i2c-eusb2.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/repeater.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/rfcomm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/rfkill.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/rmnet_aps.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/rmnet_core.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/rmnet_ctl.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/rmnet_mem.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/rmnet_offload.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/rmnet_perf.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/rmnet_perf_tether.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/rmnet_sch.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/rmnet_shs.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/rmnet_wlan.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/rpmh-regulator.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/rproc_qcom_common.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/rq_stats.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/rtc-pm8xxx.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/rtl8150.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/sched-walt.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/sdhci-msm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/sdpm_clk.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/secure_buffer.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/sensors_ssc.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/sg.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/slcan.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/slhc.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/slim-qcom-ngd-ctrl.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/slimbus.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/smcinvoke_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/smem.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/smp2p.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/smp2p_sleepstate.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/snd-soc-hdmi-codec.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/snd-usb-audio-qmi.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/snd_event_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/soc-topology-test.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/soc-utils-test.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/socinfo.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/spcom.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/spf_core_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/spi-msm-geni.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/spmi-pmic-arb-debug.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/spmi-pmic-arb.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/sps_drv.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/spss_utils.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/stm_console.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/stm_core.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/stm_ftrace.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/stm_p_basic.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/stm_p_ost.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/stmvl53l5.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/stub-regulator.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/stub_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/swr_ctrl_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/swr_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/swr_dmic_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/swr_haptics_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/synaptics_tcm_core_module.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/synaptics_tcm_reflash.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/synaptics_tcm_spi.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/sync_fence.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/synx-driver.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/sys_pm_vx.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/sysmon_subsystem_stats.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/thermal_pause.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/time_test.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/tipc.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/tmecom-intf.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/tz_log_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ucsi_qti_glink.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ufs-qcom.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/ufshcd-crypto-qti.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/usb_bam.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/usb_f_ccid.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/usb_f_cdev.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/usb_f_gsi.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/usb_f_qdss.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/usbmon.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/usbnet.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/usbserial.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/vcan.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/vcpu_stall_detector.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/videocc-waipio.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/virtio_balloon.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/virtio_blk.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/virtio_console.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/virtio_pci.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/virtio_pci_legacy_dev.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/virtio_pci_modern_dev.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/vmw_vsock_virtio_transport.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/wcd938x_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/wcd938x_slave_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/wcd9xxx_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/wcd_core_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/wl2866d.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/wl2866d_ldo.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/wlan_firmware_service.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/wsa883x_dlkm.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/wwan.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/xhci-pci-renesas.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/xhci-pci.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/xhci-sideband.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/xiaomi_touch.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/zram.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   },
+   "lib/modules/zsmalloc.ko": {
+    "gid": 0,
+    "inherit": false,
+    "mode": "0o100644",
+    "selinux": "u:object_r:vendor_file:s0",
+    "uid": 0
+   }
+  }
+ },
+ "recipe_format": 1,
+ "recovery": {
+  "bytes": 104857600,
+  "sha256": "18bba2f7ac2e0a7e68824fc246cdfd806acac8a8205424ddefe7fc344f8dda86"
+ },
+ "variant": "rootless",
+ "vendor_boot_dtb_sha256": "4f61675722e69c5b1e01533db80da73fb64c6461552f22065e808db590df2093"
+}
