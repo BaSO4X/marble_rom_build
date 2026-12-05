@@ -66,15 +66,79 @@ export PATH="$cargo_dir:$PATH"
 # Cargo profiles and supplies its own flags. Building with Cargo inherits it and
 # puts an unoptimised encoder in a 20 ms real-time path: 3.9 ms per tick against
 # 0.47 ms at opt-level 3. LTO measured as no further gain.
+#
+# Declare the static library in the manifest instead of passing --crate-type
+# after `cargo rustc --`: newer Cargo releases stopped forwarding that extra
+# argument to rustc, which silently produced only an rlib and left the archive
+# path below missing. The manifest is the supported way to request it.
+lhdcv5_toml="$source_root/lhdcv5/Cargo.toml"
+python3 - "$lhdcv5_toml" <<'PY'
+import sys
+
+path = sys.argv[1]
+lines = open(path, encoding='utf-8').read().splitlines()
+wanted = 'crate-type = ["staticlib"]'
+
+# Locate the [lib] section header and the extent of its body.
+start = None
+for index, line in enumerate(lines):
+    if line.strip() == '[lib]':
+        start = index
+        break
+
+if start is None:
+    lines = ['[lib]', wanted, ''] + lines
+else:
+    end = len(lines)
+    for index in range(start + 1, len(lines)):
+        if lines[index].lstrip().startswith('['):
+            end = index
+            break
+    replaced = False
+    for index in range(start + 1, end):
+        if lines[index].lstrip().startswith('crate-type'):
+            lines[index] = wanted
+            replaced = True
+            break
+    if not replaced:
+        # Append after the last non-blank line of the body so the new key stays
+        # inside [lib] and does not drift past a trailing blank line.
+        insert_at = end
+        while insert_at > start + 1 and not lines[insert_at - 1].strip():
+            insert_at -= 1
+        lines.insert(insert_at, wanted)
+
+with open(path, 'w', encoding='utf-8', newline='\n') as handle:
+    handle.write('\n'.join(lines) + '\n')
+
+# Read the file back and confirm the declaration is in the [lib] body.
+lines = open(path, encoding='utf-8').read().splitlines()
+start = lines.index('[lib]')
+body = []
+for line in lines[start + 1:]:
+    if line.lstrip().startswith('['):
+        break
+    body.append(line)
+if wanted not in [line.strip() for line in body]:
+    sys.exit('failed to declare the staticlib crate type in %s' % path)
+PY
 CARGO_PROFILE_RELEASE_OPT_LEVEL=3 \
 CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$toolchain/aarch64-linux-android31-clang" \
 CARGO_TARGET_AARCH64_LINUX_ANDROID_AR="$toolchain/llvm-ar" \
 RUSTFLAGS='-C panic=abort' \
-  "$cargo" rustc \
-    --manifest-path "$source_root/lhdcv5/Cargo.toml" \
-    --locked --target aarch64-linux-android --release --lib \
-    -- --crate-type staticlib
-lhdcv5_archive="$source_root/lhdcv5/target/aarch64-linux-android/release/deps/liblhdcv5.a"
+  "$cargo" build \
+    --manifest-path "$lhdcv5_toml" \
+    --locked --target aarch64-linux-android --release --lib
+lhdcv5_archive="$source_root/lhdcv5/target/aarch64-linux-android/release/liblhdcv5.a"
+if [ ! -f "$lhdcv5_archive" ]; then
+  # Cargo has kept this archive in deps/ across releases; accept whichever
+  # location the running version produces.
+  lhdcv5_archive="$source_root/lhdcv5/target/aarch64-linux-android/release/deps/liblhdcv5.a"
+fi
+if [ ! -f "$lhdcv5_archive" ]; then
+  echo "cargo produced no liblhdcv5.a under $source_root/lhdcv5/target" >&2
+  exit 1
+fi
 
 bridge_output="$binary_root/android.hardware.bluetooth.audio-service.marble"
 bash "$bridge_dir/build.sh" \
