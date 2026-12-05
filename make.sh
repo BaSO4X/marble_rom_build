@@ -259,6 +259,8 @@ done < "$k66"/delete-manifest.txt
 # 铺 6.6 的 vendor 与 vendor_dlkm
 \cp -rf "$k66"/vendor/* "$GITHUB_WORKSPACE"/images/vendor/
 \cp -rf "$k66"/vendor_dlkm/* "$GITHUB_WORKSPACE"/images/vendor_dlkm/
+# 底包把 226 个模块标成 system_file，6.6 要求全部是 vendor_file
+sudo tee -a "$GITHUB_WORKSPACE"/images/config/vendor_dlkm_file_contexts < "$GITHUB_WORKSPACE"/files/vendor_dlkm_file_contexts >/dev/null
 echo -e "${Green}- 6.6 内核驱动替换完成"
 # 将底包的 legacy Consumer IR 模块接入 Android 17 AIDL framework
 echo -e "${Red}- 添加 Consumer IR AIDL 适配服务"
