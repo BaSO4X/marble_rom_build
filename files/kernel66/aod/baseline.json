@@ -23,7 +23,7 @@
     ]
   },
   "assets": {
-    "app/MarbleAodAls.apk": "64805525f9ccb664b7bcd114fc6dae109c0e352e5f3799923d2c48102f01e880",
+    "app/MarbleAodAls-v4.apk": "be8856b6f2f84e245a0f38b229df2c795c27ff2722c1fec61a3bdbf946651358",
     "etc/init/marble-aod-als.rc": "a1b141e77602639ec6dc7d5c59e40783bb9c29a1368f42f406b32c242c1a983e",
     "etc/permissions/marble-aod-als.xml": "b534e05fc352fdf8ead356ea5c3e4226ed8856316cf506c18adaebf2de0fec98"
   },
@@ -37,6 +37,6 @@
   },
   "prebuilt": {
     "images/dtbo.img": "354e843d2f8b22c81d812df59271ebcb1a27bcd789518743e79e5c59a9068060",
-    "modules/msm_drm.ko": "bd82dfa6ec52d0b5b9789a7387bf2f7093130ae86f7a83ffa6c31e70704ebe9e"
+    "modules/msm_drm.ko": "6afcd92b67ce4af447907ffcb199f52b1e123221a5285a05943a1339a0e93fc1"
   }
 }

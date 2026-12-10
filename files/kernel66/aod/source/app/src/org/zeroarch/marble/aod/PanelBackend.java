@@ -10,7 +10,7 @@ import java.nio.charset.StandardCharsets;
 final class PanelBackend {
     private final String path;
 
-    record State(long generation, int band) {}
+    record State(long generation, int applied, int low, int high, int ceiling) {}
 
     PanelBackend(String path) {
         this.path = path;
@@ -23,23 +23,29 @@ final class PanelBackend {
     }
 
     static State decode(InputStream input) throws IOException {
-        byte[] data = input.readNBytes(32);
+        byte[] data = input.readNBytes(64);
         String[] fields = new String(data, StandardCharsets.US_ASCII).strip().split(" ");
-        if (fields.length != 2 || data.length == 32) throw new IOException("Bad AOD state record");
+        if (fields.length != 5 || data.length == 64) throw new IOException("Bad AOD state record");
         try {
             long generation = Long.parseLong(fields[0]);
-            int band = Integer.parseInt(fields[1]);
-            if (generation < 0 || generation > 0xffff_ffffL || band < -1 || band > 1) {
+            int applied = Integer.parseInt(fields[1]);
+            int low = Integer.parseInt(fields[2]);
+            int high = Integer.parseInt(fields[3]);
+            int ceiling = Integer.parseInt(fields[4]);
+            if (generation < 0 || generation > 0xffff_ffffL || applied < -1 ||
+                    (applied == -1 && (low != 0 || high != 0 || ceiling != 0)) ||
+                    (applied >= 0 && (low <= 0 || high <= low || high >= 65535 ||
+                            applied > high || ceiling < 0 || ceiling > high))) {
                 throw new IOException("AOD state fields out of range");
             }
-            return new State(generation, band);
+            return new State(generation, applied, low, high, ceiling);
         } catch (NumberFormatException ex) {
             throw new IOException("Bad AOD state fields", ex);
         }
     }
 
-    void write(State state, int band) throws IOException {
-        byte[] request = (state.generation() + " " + band + "\n").getBytes(StandardCharsets.US_ASCII);
+    void write(State state, int dbv) throws IOException {
+        byte[] request = (state.generation() + " " + dbv + "\n").getBytes(StandardCharsets.US_ASCII);
         try (var output = new FileOutputStream(path)) {
             output.write(request);
         }

@@ -44,6 +44,9 @@ cp "$work/msm/dsi/dsi_display.c" "$work/dsi_display.hfp-baseline"
 apply "$here/patches/marble-aod-als.patch"
 apply "$here/patches/marble-aod-thermal-limit.patch"
 python3 -B "$here/test-panel.py" "$work"
+apply "$here/patches/marble-aod-linear.patch"
+apply "$here/patches/marble-aod-redraw.patch"
+python3 -B "$here/test-linear-panel.py" "$work"
 if [ "${MARBLE_AOD_CHECK_ONLY:-0}" = 1 ]; then exit 0; fi
 
 dependencies=(

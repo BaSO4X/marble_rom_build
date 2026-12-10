@@ -8,19 +8,26 @@ import android.hardware.SensorManager;
 import android.hardware.display.DisplayManager;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.Display;
 
 import java.io.IOException;
 
-/** Starts with the ROM, and owns only the low-power brightness band. */
+/** Starts with the ROM, and adjusts brightness only while the panel is in AOD. */
 public final class AodApplication extends Application implements DisplayManager.DisplayListener {
     private static final String TAG = "MarbleAodAls";
     private static final String PANEL = "/sys/class/backlight/panel0-backlight/marble_aod_level";
+    private static final int WAKE_TIMEOUT_MS = 3_000;
+    private static final int PANEL_RETRY_MS = 67;
 
     private final PanelBackend panel = new PanelBackend(PANEL);
+    private final Runnable ramp = this::step;
     private Handler handler;
+    private PowerManager.WakeLock rampWakeLock;
+    private long nextStep;
+    private long rampDeadline;
     private DisplayManager displays;
     private SensorManager sensors;
     private Sensor light;
@@ -42,6 +49,11 @@ public final class AodApplication extends Application implements DisplayManager.
             Log.w(TAG, "Wake-up TYPE_LIGHT unavailable");
             return;
         }
+        var power = getSystemService(PowerManager.class);
+        if (power == null) return;
+        rampWakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, TAG + ":brightness");
+        rampWakeLock.setReferenceCounted(false);
+        power.addThermalStatusListener(handler::post, status -> requestStep());
         displays.registerDisplayListener(this, handler);
         handler.post(this::updateSubscription);
     }
@@ -63,6 +75,9 @@ public final class AodApplication extends Application implements DisplayManager.
     }
 
     private void stopSubscription() {
+        handler.removeCallbacks(ramp);
+        releaseWakeLock();
+        nextStep = 0;
         if (listener == null) return;
         sensors.unregisterListener(listener);
         listener = null;
@@ -75,10 +90,29 @@ public final class AodApplication extends Application implements DisplayManager.
     public void onDisplayChanged(int id) {
         if (id != Display.DEFAULT_DISPLAY) return;
         updateSubscription();
-        if (listener != null && LightBands.valid(listener.lux)) submit(listener);
+        requestStep();
     }
 
-    private void submit(SampleListener source) {
+    private void requestStep() {
+        if (listener == null || !LightBands.valid(listener.lux) || handler.hasCallbacks(ramp)) return;
+        handler.postAtTime(ramp, Math.max(nextStep, SystemClock.uptimeMillis()));
+    }
+
+    private void releaseWakeLock() {
+        if (rampWakeLock.isHeld()) rampWakeLock.release();
+        rampDeadline = 0;
+    }
+
+    private void step() {
+        if (listener == null || !suspended()) {
+            stopSubscription();
+            return;
+        }
+        if (rampDeadline != 0 && SystemClock.elapsedRealtime() >= rampDeadline) {
+            releaseWakeLock();
+            return;
+        }
+        var source = listener;
         try {
             var state = panel.read();
             if (source.generation != -1 && source.generation != state.generation()) {
@@ -86,14 +120,41 @@ public final class AodApplication extends Application implements DisplayManager.
                 updateSubscription();
                 return;
             }
-            if (state.band() < 0) return;
+            if (state.applied() < 0) {
+                releaseWakeLock();
+                // DisplayManager can reach DozeSuspend before the kernel commits LP2.
+                if (source.attempts-- > 0) handler.postDelayed(ramp, PANEL_RETRY_MS);
+                return;
+            }
             source.generation = state.generation();
-            int band = LightBands.select(source.lux, state.band());
-            if (band != state.band() && suspended()) {
-                panel.write(state, band);
-                Log.i(TAG, "generation=" + state.generation() + " lux=" + source.lux + " band=" + band);
+            int target = Math.min(LightBands.target(source.lux, state.low(), state.high()), state.ceiling());
+            int applied = state.applied();
+            if (!suspended()) {
+                releaseWakeLock();
+                return;
+            }
+            if (applied == target && source.ownsLevel) {
+                releaseWakeLock();
+                return;
+            }
+            int next = LightBands.step(applied, target);
+            panel.write(state, next);
+            source.ownsLevel = true;
+            nextStep = SystemClock.uptimeMillis() + LightBands.STEP_MS;
+            if (next == target) {
+                releaseWakeLock();
+                Log.i(TAG, "generation=" + state.generation() + " lux=" + source.lux + " DBV=" + next);
+            } else {
+                if (rampDeadline == 0) {
+                    rampWakeLock.acquire(WAKE_TIMEOUT_MS);
+                    rampDeadline = SystemClock.elapsedRealtime() + WAKE_TIMEOUT_MS;
+                }
+                handler.postAtTime(ramp, nextStep);
             }
         } catch (IOException ex) {
+            releaseWakeLock();
+            // A thermal update may race the write. Reread instead of replaying its stale value.
+            if (source.attempts-- > 0) handler.postDelayed(ramp, PANEL_RETRY_MS);
             long now = SystemClock.elapsedRealtime();
             if (now - lastError >= 30_000) {
                 lastError = now;
@@ -106,13 +167,16 @@ public final class AodApplication extends Application implements DisplayManager.
         private final long startedAt = SystemClock.elapsedRealtimeNanos();
         private long generation = -1;
         private float lux = Float.NaN;
+        private int attempts;
+        private boolean ownsLevel;
 
         @Override
         public void onSensorChanged(SensorEvent event) {
             if (listener != this || !suspended() || event.timestamp < startedAt
                     || event.values.length == 0 || !LightBands.valid(event.values[0])) return;
             lux = event.values[0];
-            submit(this);
+            attempts = 5;
+            requestStep();
         }
 
         @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}

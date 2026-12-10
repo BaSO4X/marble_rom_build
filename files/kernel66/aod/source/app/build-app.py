@@ -47,4 +47,5 @@ with tempfile.TemporaryDirectory(prefix='marble-aod-app-') as tmp:
         assert apk.testzip() is None
         assert apk.read('classes.dex').startswith(b'dex\n')
     run(aapt2, 'dump', 'badging', aligned)
-    (release / 'MarbleAodAls-v2-unsigned.apk').write_bytes(aligned.read_bytes())
+    output = Path(sys.argv[2]) if len(sys.argv) > 2 else release / 'MarbleAodAls-v4-unsigned.apk'
+    output.write_bytes(aligned.read_bytes())

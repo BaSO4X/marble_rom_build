@@ -1,0 +1,111 @@
+--- a/msm/dsi/dsi_panel.c
++++ b/msm/dsi/dsi_panel.c
+@@ -4536,7 +4536,8 @@
+ 	}
+ 
+ 	mutex_lock(&panel->panel_lock);
+-	dsi_panel_mi_aod_als_mode(panel, false);
++	/* Temporarily stop user requests during AOD redraw without resetting DBV. */
++	dsi_panel_mi_aod_als_pause(panel);
+ 	if (!panel->panel_initialized)
+ 		goto exit;
+ 
+@@ -4553,9 +4554,11 @@
+ 			"ibb", REGULATOR_MODE_IDLE);
+ 	dsi_panel_mi_leave_hbm(panel);
+ 	rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_LP1);
+-	if (rc)
++	if (rc) {
++		dsi_panel_mi_aod_als_mode(panel, false);
+ 		DSI_ERR("[%s] failed to send DSI_CMD_SET_LP1 cmd, rc=%d\n",
+ 		       panel->name, rc);
++	}
+ 
+ 	rc = dsi_panel_mi_set_doze(panel, true);
+ exit:
+--- a/msm/dsi/dsi_panel_mi.c
++++ b/msm/dsi/dsi_panel_mi.c
+@@ -501,7 +501,8 @@
+ 
+ 	/* Keep the current ALS level across regular LP2 brightness submissions. */
+ 	if (track_dbv && !fallback && target != DSI_PANEL_MI_DOZE_OFF &&
+-	    mi->aod_als_lp2 && mi->aod_als_override && mi->aod_als_dbv) {
++	    (panel->power_mode == SDE_MODE_DPMS_LP1 || panel->power_mode == SDE_MODE_DPMS_LP2) &&
++	    mi->aod_als_override && mi->aod_als_dbv) {
+ 		if (mi->aod_als_ceiling && mi->aod_als_dbv > mi->aod_als_ceiling)
+ 			return dsi_panel_mi_aod_write_dbv(panel, mi->aod_als_ceiling - 1);
+ 		return 0;
+@@ -615,17 +616,30 @@
+ 	if (mi->aod_als_lp2 != lp2) {
+ 		mi->aod_als_generation++;
+ 		mi->aod_als_lp2 = lp2;
++	}
++	if (!lp2)
+ 		mi->aod_als_override = false;
+-	}
+-}
+-
+-static bool dsi_panel_mi_aod_als_ready(struct dsi_panel *panel)
++}
++
++void dsi_panel_mi_aod_als_pause(struct dsi_panel *panel)
+ {
+ 	struct dsi_panel_mi *mi = &panel->mi;
+ 
+ 	lockdep_assert_held(&panel->panel_lock);
+-	return dsi_panel_mi_aod_als_supported(panel) && mi->aod_als_lp2 &&
+-	       panel->panel_initialized && panel->power_mode == SDE_MODE_DPMS_LP2 &&
++	if (mi->aod_als_lp2) {
++		mi->aod_als_lp2 = false;
++		mi->aod_als_generation++;
++	}
++}
++
++static bool dsi_panel_mi_aod_als_active(struct dsi_panel *panel)
++{
++	struct dsi_panel_mi *mi = &panel->mi;
++
++	lockdep_assert_held(&panel->panel_lock);
++	return dsi_panel_mi_aod_als_supported(panel) && panel->panel_initialized &&
++	       ((panel->power_mode == SDE_MODE_DPMS_LP2 && mi->aod_als_lp2) ||
++		(panel->power_mode == SDE_MODE_DPMS_LP1 && mi->aod_als_override)) &&
+ 	       panel->cur_mode && panel->cur_mode->timing.refresh_rate == 30 &&
+ 	       panel->cur_mode->priv_info && mi->doze && !mi->lhbm_nits &&
+ 	       !mi->hbm_active && !atomic_read(&panel->esd_recovery_pending);
+@@ -641,7 +655,7 @@
+ 
+ 	/* Native panel DBV is 16-bit. The full range needs no clamp. */
+ 	mi->aod_als_ceiling = dbv_ceiling >= U16_MAX ? 0 : dbv_ceiling + 1;
+-	if (!apply || !dsi_panel_mi_aod_als_ready(panel) ||
++	if (!apply || !dsi_panel_mi_aod_als_active(panel) ||
+ 	    mi->doze_active == DSI_PANEL_MI_DOZE_OFF)
+ 		return 0;
+ 
+@@ -652,7 +666,7 @@
+ {
+ 	struct dsi_panel_mi *mi = &panel->mi;
+ 
+-	if (!dsi_panel_mi_aod_als_ready(panel) || mi->doze_fallback_active)
++	if (!dsi_panel_mi_aod_als_active(panel) || !mi->aod_als_lp2 || mi->doze_fallback_active)
+ 		return -EAGAIN;
+ 
+ 	if (mi->aod_als_dbv)
+@@ -870,7 +884,7 @@
+ 	}
+ 
+ 	mi->lhbm_nits = nits;
+-	if (mi->aod_als_lp2 && dsi_panel_mi_aod_als_supported(panel)) {
++	if ((mi->aod_als_lp2 || mi->aod_als_override) && dsi_panel_mi_aod_als_supported(panel)) {
+ 		/* Local HBM rewrites the doze DBV independently of the ALS. */
+ 		mi->aod_als_generation++;
+ 		mi->aod_als_override = false;
+--- a/msm/dsi/dsi_panel_mi.h
++++ b/msm/dsi/dsi_panel_mi.h
+@@ -167,6 +167,7 @@
+ int dsi_panel_mi_set_doze(struct dsi_panel *panel, bool doze);
+ void dsi_panel_mi_sync_doze_dbv(struct dsi_panel *panel);
+ void dsi_panel_mi_aod_als_mode(struct dsi_panel *panel, bool lp2);
++void dsi_panel_mi_aod_als_pause(struct dsi_panel *panel);
+ bool dsi_panel_mi_aod_als_supported(struct dsi_panel *panel);
+ int dsi_panel_mi_aod_als_get_dbv(struct dsi_panel *panel);
+ int dsi_panel_mi_aod_als_limit(struct dsi_panel *panel, u32 dbv_ceiling, bool apply);
