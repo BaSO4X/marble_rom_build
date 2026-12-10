@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<permissions>
+    <permission name="org.zeroarch.marble.aod.CONTROL_AOD">
+        <group gid="oem_2997" />
+    </permission>
+</permissions>

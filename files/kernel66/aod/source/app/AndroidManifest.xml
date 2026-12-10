@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.zeroarch.marble.aod" android:versionCode="2" android:versionName="0.2">
+    <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="35" />
+    <permission android:name="org.zeroarch.marble.aod.CONTROL_AOD" android:protectionLevel="signature" />
+    <uses-permission android:name="org.zeroarch.marble.aod.CONTROL_AOD" />
+    <application android:name=".AodApplication" android:directBootAware="true"
+        android:persistent="true" android:allowBackup="false" android:label="Marble AOD brightness" />
+</manifest>

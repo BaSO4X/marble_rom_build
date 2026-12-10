@@ -1,0 +1,42 @@
+{
+  "mapping_sha256": "96724db22a779415a441191a1a4f0eebb79f0753b21b10883cfc6d50d9a3186a",
+  "policy": {
+    "product_file_contexts": [
+      "bcea6da8d3e09943b73d05c1603d0f7544b9f28247476c59b4c8f17a5a0615cd",
+      "6c679552355b234ee0957e67c49147903810ca1616fb4b5cf3f3aba0ce0267a6"
+    ],
+    "product_seapp_contexts": [
+      "2fd04f9d730e073a00621765150741958e02e9ba6a4aa4079d3ac68908aadbf0",
+      "bed06ce8fbd888a66f3829ecfd47ea421946107e3982b2a6ce4177bb3f625068"
+    ],
+    "product_sepolicy.cil": [
+      "9a1c91f2c48c993123e56c68df009b1ec9d4d3f7c851d9367d64244598f20b98",
+      "454ad1b48d5f903fd354dc9fe92d80ce679f17cde7a5b83530c96f3f05ebcf1c"
+    ],
+    "product_mac_permissions.xml": [
+      "9fc6e3bc49b67055ec3e2059f5fce7c7e5b72069697d82f963aec4dd2d61fcf0",
+      "45a0d40af76f52e5e56dac1e18569a23849eaa68f3a5749ed8661a5004ae1a75"
+    ],
+    "product_sepolicy_and_mapping.sha256": [
+      "3d01473f29991f5010d47e7f02dd239cb061885ef00873adbd9d48942e56ceb9",
+      "dbbc711e18c70a96979c5389d63689249cbd1a14a05263d1c6460964af49b933"
+    ]
+  },
+  "assets": {
+    "app/MarbleAodAls.apk": "64805525f9ccb664b7bcd114fc6dae109c0e352e5f3799923d2c48102f01e880",
+    "etc/init/marble-aod-als.rc": "a1b141e77602639ec6dc7d5c59e40783bb9c29a1368f42f406b32c242c1a983e",
+    "etc/permissions/marble-aod-als.xml": "b534e05fc352fdf8ead356ea5c3e4226ed8856316cf506c18adaebf2de0fec98"
+  },
+  "original_drm_sha256": "8085a4fae6632a35f60fe1cb1c751662782792c64e7a95fcb61b0fe87ca618e9",
+  "boot_and_touch": {
+    "firmware/images/boot.img": "36d45af05ac1cf71890029885a38df1e3d8eeef84acfd05c7c2a22172a3de5dd",
+    "firmware/images/vendor_boot.img": "42d294635451cafecf9bd69dec407f154902342e9ac299b9b7686fcf986155ad",
+    "firmware/images/dtbo.img": "c8e5aa3daea9104caae57806bafbdaa466e61e066559c279271f368c43871f97",
+    "images/vendor_dlkm/lib/modules/xiaomi_touch.ko": "5d9f1a5f0f16f9f649dd86c6a58e8d9ab8ca1eea7fc6baf17888f54516dcf4d7",
+    "images/vendor_dlkm/lib/modules/goodix_ts.ko": "5dd47632a04c3b5063dd4e7d61ff812093de6dd93dafd3e2eb37eeed4c41d69a"
+  },
+  "prebuilt": {
+    "images/dtbo.img": "354e843d2f8b22c81d812df59271ebcb1a27bcd789518743e79e5c59a9068060",
+    "modules/msm_drm.ko": "bd82dfa6ec52d0b5b9789a7387bf2f7093130ae86f7a83ffa6c31e70704ebe9e"
+  }
+}

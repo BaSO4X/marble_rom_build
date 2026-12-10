@@ -1,0 +1,12 @@
+diff --git a/qcom/display/display/dsi-panel-m16t-36-0d-0b-dsc-vid.dtsi b/qcom/display/display/dsi-panel-m16t-36-0d-0b-dsc-vid.dtsi
+--- a/qcom/display/display/dsi-panel-m16t-36-0d-0b-dsc-vid.dtsi
++++ b/qcom/display/display/dsi-panel-m16t-36-0d-0b-dsc-vid.dtsi
+@@ -96,6 +96,8 @@
+ 					39 00 00 40 00 00 03 F6 51 44
+ 					39 00 00 40 00 00 03 F0 AA 00
+ 					39 00 00 00 00 00 03 FF 5A 00
++					39 00 00 00 00 00 03 F0 AA 12
++					39 00 00 00 00 00 02 D6 00
+ 					/* Sleep Out */
+ 					39 00 00 00 78 00 02 11 00
+ 					/* Display On */

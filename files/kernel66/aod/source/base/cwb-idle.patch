@@ -1,0 +1,46 @@
+--- a/msm/sde/sde_encoder_phys_wb.c
++++ b/msm/sde/sde_encoder_phys_wb.c
+@@ -1195,9 +1195,12 @@
+ 		return rc;
+ 	}
+ 
+-	/* bypass check if commit with no framebuffer */
+ 	fb = sde_wb_connector_state_get_output_fb(conn_state);
+ 	if (!fb) {
++		/* A CWB connector may remain attached between capture requests. */
++		if (cstate->cwb_enc_mask)
++			return 0;
++
+ 		SDE_ERROR("[enc:%d wb:%d] no out fb\n", DRMID(phys_enc->parent), WBID(wb_enc));
+ 		return -EINVAL;
+ 	}
+@@ -1713,7 +1716,9 @@
+ 	}
+ 
+ 	if (!fb) {
+-		SDE_DEBUG("[enc:%d wb:%d] no out fb\n", DRMID(phys_enc->parent), WBID(wb_enc));
++		/* Do not leave an earlier CWB destination routed to scanout. */
++		if (phys_enc->in_clone_mode)
++			_sde_encoder_phys_wb_setup_cwb(phys_enc, false);
+ 		return;
+ 	}
+ 
+@@ -2088,7 +2093,7 @@
+ 	SDE_EVT32(DRMID(phys_enc->parent), WBID(wb_enc), phys_enc->in_clone_mode,
+ 			atomic_read(&phys_enc->pending_kickoff_cnt), force_wait);
+ 
+-	if (!force_wait && phys_enc->in_clone_mode
++	if (!force_wait && phys_enc->in_clone_mode && wb_enc->wb_fb
+ 			&& (atomic_read(&phys_enc->pending_kickoff_cnt) <= 1))
+ 		return 0;
+ 
+@@ -2270,7 +2275,8 @@
+ 
+ 	_sde_encoder_phys_wb_update_flush(phys_enc);
+ 
+-	_sde_encoder_phys_wb_update_cwb_flush(phys_enc, true);
++	/* An idle CWB frame must flush the disabled route, never start DMA. */
++	_sde_encoder_phys_wb_update_cwb_flush(phys_enc, wb_enc->wb_fb != NULL);
+ 
+ 	SDE_EVT32(DRMID(phys_enc->parent), WBID(wb_enc), phys_enc->in_clone_mode,
+ 			phys_enc->frame_trigger_mode, ret);

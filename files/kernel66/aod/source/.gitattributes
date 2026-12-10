@@ -1,0 +1,3 @@
+# Preserve historical patches and ALS inputs byte for byte.
+*.patch -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof,-space-before-tab
+base/als/dsi_display_legacy_als* -text whitespace=cr-at-eol,-blank-at-eof

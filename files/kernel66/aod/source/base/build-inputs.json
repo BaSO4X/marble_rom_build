@@ -1,0 +1,11 @@
+{
+  "kernel-out/.config": "5f3df3338f345cf52248a9f583df572067e027ea2da0e8c540f2cbf0a9c16c8f",
+  "kernel-out/Module.symvers": "9beccfe3e10496dbaa049f87b94d71109d722f876a52a1b29f4d7fdaa72cc1b8",
+  "kernel-out/vmlinux": "f6b300024f54c3ef295ac93ba596dc772d88d182ec817f5dd8419bc4f91c1c22",
+  "kernel-out/certs/signing_key.x509": "390ae2ce5b05f9cef460a454b383b16dc0fc89acdade92eae066012f6fefab67",
+  "qcom/opensource/mmrm-driver/Module.symvers": "ead3f69a7065ac1ce65f1580c04762bcbb250bced795bd8dcd42559c544e1b67",
+  "qcom/opensource/securemsm-kernel/Module.symvers": "9e34e69ea9d4f6a09f53b15655cb1c54f3a9cb41813de05516cdaaf812923c21",
+  "qcom/opensource/synx-kernel-v1/Module.symvers": "bd0d7374b561c95c9902eb340725a5835a48032a1778127255fde864ea1fdd0c",
+  "qcom/opensource/mm-drivers/sync_fence/Module.symvers": "256011e1ba593b10efd9108cf07e0c1a3e1517a7a830efab52df034fa14a8cd8",
+  "qcom/opensource/mm-drivers/msm_ext_display/Module.symvers": "c62d1bace9332158baa9d931df54108347d3146fa7e481ce53a08b71a68948f3"
+}

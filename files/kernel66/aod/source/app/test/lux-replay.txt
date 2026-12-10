@@ -1,0 +1,3 @@
+tcs3701 Ambient Light Sensor Wakeup [0.0]
+tcs3701 Ambient Light Sensor Wakeup [463.9]
+tcs3701 Ambient Light Sensor Wakeup [80.8]

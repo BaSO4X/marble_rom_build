@@ -375,6 +375,11 @@ if [ -f /sys/class/kgsl/kgsl-3d0/preemption ]; then
 fi
 EOF
 fi
+# 仅对匹配的 6.6 底包接入常显亮度与双击唤醒配置
+if ! marble_aod_profile=$(sudo python3 "$k66"/aod/install.py "$GITHUB_WORKSPACE"); then
+  echo -e "${Red}- 6.6 常显配置接入失败"
+  exit 1
+fi
 End_Time 功能修复
 ### 功能修复结束
 
@@ -432,23 +437,32 @@ echo -e "${Red}- 开始生成刷机包"
 echo -e "${Red}- 开始压缩super"
 Start_Time
 sudo find "$GITHUB_WORKSPACE"/super/ -exec touch -t 200901010000.00 {} \;
-zstd -3 -f "$GITHUB_WORKSPACE"/super/super.img -o "$GITHUB_WORKSPACE"/firmware/super.img.zst
+zstd -3 -f "$GITHUB_WORKSPACE"/super/super.img -o "$GITHUB_WORKSPACE"/firmware/super.img.zst || exit 1
 rm -f "$GITHUB_WORKSPACE"/super/super.img
 End_Time 压缩super
 # 生成刷机包
 echo -e "${Red}- 生成刷机包"
 Start_Time
 cd "$GITHUB_WORKSPACE"/firmware
-zip -r -1 "$GITHUB_WORKSPACE"/zip/marble_HyperT-Kernel6.6-${port_os_version}-BaSO4.zip $(ls | grep -v '^super.img.zst$')
-zip -0 -u "$GITHUB_WORKSPACE"/zip/marble_HyperT-Kernel6.6-${port_os_version}-BaSO4.zip super.img.zst
+rom_zip="$GITHUB_WORKSPACE/zip/marble_HyperT-Kernel6.6-${port_os_version}-BaSO4.zip"
+zip_exclude=()
+if [[ "$marble_aod_profile" == enabled ]]; then
+  zip_exclude=(-x images/dtbo.img)
+fi
+zip -r -1 "$rom_zip" $(ls | grep -v '^super.img.zst$') "${zip_exclude[@]}" || exit 1
+zip -0 "$rom_zip" super.img.zst || exit 1
+if [[ "$marble_aod_profile" == enabled ]]; then
+  (cd "$k66/aod/prebuilt" && zip -1 "$rom_zip" images/dtbo.img) || exit 1
+  python3 "$k66/aod/install.py" --verify-zip "$rom_zip" || exit 1
+fi
 sudo rm -rf "$GITHUB_WORKSPACE"/images
 End_Time 压缩卡刷包
 # 定制 ROM 包名
 echo -e "${Red}- 定制 ROM 包名"
-md5=$(md5sum "$GITHUB_WORKSPACE"/zip/marble_HyperT-Kernel6.6-${port_os_version}-BaSO4.zip)
+md5=$(md5sum "$rom_zip")
 echo "MD5=${md5:0:32}" >>$GITHUB_ENV
 zip_md5=${md5:0:10}
 rom_name="marble_HyperT-Kernel6.6-${port_os_version}-BaSO4-${zip_md5}.zip"
-sudo mv "$GITHUB_WORKSPACE"/zip/marble_HyperT-Kernel6.6-${port_os_version}-BaSO4.zip "$GITHUB_WORKSPACE"/zip/"${rom_name}"
+sudo mv "$rom_zip" "$GITHUB_WORKSPACE"/zip/"${rom_name}"
 echo "rom_name=$rom_name" >>$GITHUB_ENV
 ### 输出刷机包结束

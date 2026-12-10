@@ -1,0 +1,33 @@
+{
+  "kernel_release": "6.6.144-4k-marble-r1",
+  "sources": {
+    "kernel": {
+      "url": "https://github.com/tgiraud2007/android_kernel_xiaomi_sm8450-6.6.git",
+      "branch": "seventeen",
+      "revision": "225ffe72c6f3d2a285bb682b33157d9b85daf52b"
+    },
+    "vendor_modules": {
+      "url": "https://github.com/tgiraud2007/android_kernel_xiaomi_sm8450-modules-6.6.git",
+      "branch": "seventeen",
+      "revision": "65014260f19ab34922f2a3a2069a90fc0191bf95",
+      "group_e": [
+        "f597cef62c294221ebd14b9b9f5e20f53c8c822b",
+        "71f08c82082b97a3ee4e16081fc083cac557fe5a"
+      ]
+    },
+    "device_trees": {
+      "url": "https://github.com/tgiraud2007/android_kernel_xiaomi_sm8450-devicetrees-6.6.git",
+      "branch": "seventeen",
+      "revision": "5d1f51925eacddb7425daa2b87f2724ae6abb473"
+    },
+    "nova": {
+      "url": "https://github.com/SukiSU-Nova/SukiSU-Nova.git",
+      "revision": "1439545f12bffe0263690ba862139b70ee5f20cf"
+    },
+    "clang": {
+      "url": "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86",
+      "revision": "921f6da692b1ffc96a0daa7e741373f0089d40b0",
+      "toolchain": "clang-r510928"
+    }
+  }
+}

@@ -1,0 +1,89 @@
+--- a/msm/sde/sde_color_processing.c
++++ b/msm/sde/sde_color_processing.c
+@@ -19,6 +19,7 @@
+ #include "sde_core_irq.h"
+ #include "dsi_panel.h"
+ #include "sde_hw_color_proc_common_v4.h"
++#include "sde_sixzone_abi.h"
+ #include "sde_vm.h"
+ 
+ struct sde_cp_node {
+@@ -1333,7 +1334,11 @@
+ 		DRM_ERROR("invalid blob id %lld feature %d\n", val, prop_node->feature);
+ 		return -EINVAL;
+ 	}
+-	if (blob->length != prop_node->prop_blob_sz) {
++	if (blob->length != prop_node->prop_blob_sz &&
++	    !(prop_node->feature == SDE_CP_CRTC_DSPP_SIXZONE &&
++	      sde_sixzone_blob_len_valid(
++		      get_kms(crtc)->catalog->dspp[0].sblk->sixzone.version,
++		      blob->length))) {
+ 		DRM_ERROR("invalid blob len %zd exp %d feature %d\n",
+ 		    blob->length, prop_node->prop_blob_sz, prop_node->feature);
+ 		drm_property_blob_put(blob);
+--- a/msm/sde/sde_hw_color_processing_v1_7.c
++++ b/msm/sde/sde_hw_color_processing_v1_7.c
+@@ -5,6 +5,7 @@
+ 
+ #include <drm/msm_drm_pp.h>
+ #include "sde_hw_color_processing_v1_7.h"
++#include "sde_sixzone_abi.h"
+ #include "sde_hw_ctl.h"
+ 
+ #define REG_MASK_SHIFT(n, shift) ((REG_MASK(n)) << (shift))
+@@ -342,7 +343,7 @@
+ 		return;
+ 	}
+ 
+-	if (hw_cfg->len != sizeof(struct drm_msm_sixzone)) {
++	if (!sde_sixzone_blob_len_valid(SDE_COLOR_PROCESS_VER(1, 7), hw_cfg->len)) {
+ 		DRM_ERROR("invalid size of payload len %d exp %zd\n",
+ 			hw_cfg->len, sizeof(struct drm_msm_sixzone));
+ 		return;
+--- a/msm/sde/sde_hw_reg_dma_v1_color_proc.c
++++ b/msm/sde/sde_hw_reg_dma_v1_color_proc.c
+@@ -8,6 +8,7 @@
+ #include "sde_reg_dma.h"
+ #include "sde_hw_reg_dma_v1_color_proc.h"
+ #include "sde_hw_color_proc_common_v4.h"
++#include "sde_sixzone_abi.h"
+ #include "sde_hw_ctl.h"
+ #include "sde_hw_sspp.h"
+ #include "sde_hwio.h"
+@@ -2033,7 +2034,7 @@
+ 		return -EALREADY;
+ 	}
+ 
+-	if (hw_cfg->len != sizeof(struct drm_msm_sixzone)) {
++	if (!sde_sixzone_blob_len_valid(ctx->cap->sblk->sixzone.version, hw_cfg->len)) {
+ 		DRM_ERROR("invalid size of payload len %d exp %zd\n",
+ 			hw_cfg->len, sizeof(struct drm_msm_sixzone));
+ 		return -EINVAL;
+--- /dev/null
++++ b/msm/sde/sde_sixzone_abi.h
+@@ -0,0 +1,25 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef _SDE_SIXZONE_ABI_H_
++#define _SDE_SIXZONE_ABI_H_
++
++#include <linux/align.h>
++#include <linux/build_bug.h>
++#include <linux/stddef.h>
++#include <drm/msm_drm_pp.h>
++#include "sde_hw_catalog.h"
++
++/* Sixzone 1.7 consumes the original HSV curve and qualifier fields only. */
++#define SDE_SIXZONE_V17_BLOB_SIZE \
++	ALIGN(offsetof(struct drm_msm_sixzone, sat_adjust_p0), sizeof(__u64))
++
++static_assert(SDE_SIXZONE_V17_BLOB_SIZE == 3104);
++static_assert(sizeof(struct drm_msm_sixzone) == 4648);
++
++static inline bool sde_sixzone_blob_len_valid(u32 version, size_t len)
++{
++	return len == sizeof(struct drm_msm_sixzone) ||
++		(version == SDE_COLOR_PROCESS_VER(1, 7) &&
++		 len == SDE_SIXZONE_V17_BLOB_SIZE);
++}
++
++#endif

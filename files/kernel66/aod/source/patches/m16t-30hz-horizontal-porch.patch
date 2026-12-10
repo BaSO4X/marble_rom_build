@@ -1,0 +1,26 @@
+diff --git a/msm/dsi/dsi_display.c b/msm/dsi/dsi_display.c
+--- a/msm/dsi/dsi_display.c
++++ b/msm/dsi/dsi_display.c
+@@ -4994,6 +4994,7 @@
+ 	struct dsi_display_mode per_ctrl_mode;
+ 	struct dsi_mode_info *timing;
+ 	struct dsi_ctrl *m_ctrl;
++	bool from_mode_table = curr_refresh_rate != 0;
+ 
+ 	int rc = 0;
+ 
+@@ -5028,6 +5029,14 @@
+ 	}
+ 	/* TODO: Remove this direct reference to the dsi_ctrl */
+ 	timing = &per_ctrl_mode.timing;
++
++	/* M16T keeps the vertical scan at its base timing in 30 Hz AOD. */
++	if (from_mode_table && timing->refresh_rate == 30 &&
++	    dfps_caps.type == DSI_DFPS_IMMEDIATE_VFP &&
++	    display->panel->panel_mode == DSI_OP_VIDEO_MODE &&
++	    display->panel->mi.doze_cmd_fps == 30 && display->panel->name &&
++	    !strcmp(display->panel->name, "xiaomi 36 0d 0b video mode dsc dsi panel"))
++		dfps_caps.type = DSI_DFPS_IMMEDIATE_HFP;
+ 
+ 	switch (dfps_caps.type) {
+ 	case DSI_DFPS_IMMEDIATE_VFP:
