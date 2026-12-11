@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory(prefix='marble-aod-app-') as tmp:
     host.mkdir()
     classes.mkdir()
     run('javac', '--release', '17', '-Xlint:all', '-Werror', '-d', host,
-        *(path for path in sources if path.name in ('LightBands.java', 'PanelBackend.java')), *tests)
+        *(path for path in sources if path.name in ('LightBands.java', 'PanelBackend.java', 'RampWindow.java')), *tests)
     run('java', '-cp', host, 'org.zeroarch.marble.aod.OfflineTest', capture)
     run('javac', '--release', '17', '-Xlint:all,-classfile', '-Werror', '-cp', platform,
         '-d', classes, *sources)
@@ -44,8 +44,8 @@ with tempfile.TemporaryDirectory(prefix='marble-aod-app-') as tmp:
     run(zipalign, '4', unaligned, aligned)
     run(zipalign, '-c', '4', aligned)
     with ZipFile(aligned) as apk:
-        assert apk.testzip() is None
-        assert apk.read('classes.dex').startswith(b'dex\n')
+        if apk.testzip() is not None or not apk.read('classes.dex').startswith(b'dex\n'):
+            sys.exit('Invalid aligned APK')
     run(aapt2, 'dump', 'badging', aligned)
-    output = Path(sys.argv[2]) if len(sys.argv) > 2 else release / 'MarbleAodAls-v4-unsigned.apk'
+    output = Path(sys.argv[2]) if len(sys.argv) > 2 else release / 'MarbleAodAls-v5-unsigned.apk'
     output.write_bytes(aligned.read_bytes())

@@ -386,49 +386,53 @@ End_Time 功能修复
 ### 生成 super.img
 echo -e "${Red}- 开始打包super.img"
 Start_Time
+pack_dir=$(mktemp -d "$GITHUB_WORKSPACE/zip/.marble-pack.XXXXXXXX") || exit 1
+trap 'rm -rf -- "$pack_dir"' EXIT
 partitions=("mi_ext" "product" "system" "system_ext" "vendor" "odm" "vendor_dlkm")
   for partition in "${partitions[@]}"; do
     echo -e "${Red}- 正在生成: $partition"
-    sudo python3 "$GITHUB_WORKSPACE"/tools/fspatch.py "$GITHUB_WORKSPACE"/images/$partition "$GITHUB_WORKSPACE"/images/config/"$partition"_fs_config
-    sudo python3 "$GITHUB_WORKSPACE"/tools/contextpatch.py "$GITHUB_WORKSPACE"/images/$partition "$GITHUB_WORKSPACE"/images/config/"$partition"_file_contexts None
+    sudo python3 "$GITHUB_WORKSPACE"/tools/fspatch.py "$GITHUB_WORKSPACE"/images/$partition "$GITHUB_WORKSPACE"/images/config/"$partition"_fs_config || exit 1
+    sudo python3 "$GITHUB_WORKSPACE"/tools/contextpatch.py "$GITHUB_WORKSPACE"/images/$partition "$GITHUB_WORKSPACE"/images/config/"$partition"_file_contexts None || exit 1
     Start_Time
-    sudo $erofs_mkfs --quiet -zlz4hc,9 -T 1230768000 --mount-point /$partition --fs-config-file "$GITHUB_WORKSPACE"/images/config/"$partition"_fs_config --file-contexts "$GITHUB_WORKSPACE"/images/config/"$partition"_file_contexts "$GITHUB_WORKSPACE"/super/$partition.img "$GITHUB_WORKSPACE"/images/$partition
+    sudo $erofs_mkfs --quiet -zlz4hc,9 -T 1230768000 --mount-point /$partition --fs-config-file "$GITHUB_WORKSPACE"/images/config/"$partition"_fs_config --file-contexts "$GITHUB_WORKSPACE"/images/config/"$partition"_file_contexts "$pack_dir"/$partition.img "$GITHUB_WORKSPACE"/images/$partition || exit 1
     End_Time 打包erofs
-    eval "$partition"_size=$(du -sb "$GITHUB_WORKSPACE"/super/$partition.img | awk {'print $1'})
+    size=$(stat -c '%s' "$pack_dir/$partition.img") || exit 1
+    [[ "$size" -gt 0 ]] || exit 1
+    printf -v "${partition}_size" '%s' "$size"
     sudo rm -rf "$GITHUB_WORKSPACE"/images/$partition
   done
   sudo rm -rf "$GITHUB_WORKSPACE"/images/config
   $lpmake --metadata-size 65536 --super-name super --block-size 4096 \
   --partition mi_ext_a:readonly:"$mi_ext_size":qti_dynamic_partitions_a \
-  --image mi_ext_a="$GITHUB_WORKSPACE"/super/mi_ext.img \
+  --image mi_ext_a="$pack_dir"/mi_ext.img \
   --partition mi_ext_b:readonly:0:qti_dynamic_partitions_b \
   --partition odm_a:readonly:"$odm_size":qti_dynamic_partitions_a \
-  --image odm_a="$GITHUB_WORKSPACE"/super/odm.img \
+  --image odm_a="$pack_dir"/odm.img \
   --partition odm_b:readonly:0:qti_dynamic_partitions_b \
   --partition product_a:readonly:"$product_size":qti_dynamic_partitions_a \
-  --image product_a="$GITHUB_WORKSPACE"/super/product.img \
+  --image product_a="$pack_dir"/product.img \
   --partition product_b:readonly:0:qti_dynamic_partitions_b \
   --partition system_a:readonly:"$system_size":qti_dynamic_partitions_a \
-  --image system_a="$GITHUB_WORKSPACE"/super/system.img \
+  --image system_a="$pack_dir"/system.img \
   --partition system_b:readonly:0:qti_dynamic_partitions_b \
   --partition system_ext_a:readonly:"$system_ext_size":qti_dynamic_partitions_a \
-  --image system_ext_a="$GITHUB_WORKSPACE"/super/system_ext.img \
+  --image system_ext_a="$pack_dir"/system_ext.img \
   --partition system_ext_b:readonly:0:qti_dynamic_partitions_b \
   --partition vendor_a:readonly:"$vendor_size":qti_dynamic_partitions_a \
-  --image vendor_a="$GITHUB_WORKSPACE"/super/vendor.img \
+  --image vendor_a="$pack_dir"/vendor.img \
   --partition vendor_b:readonly:0:qti_dynamic_partitions_b \
   --partition vendor_dlkm_a:readonly:"$vendor_dlkm_size":qti_dynamic_partitions_a \
-  --image vendor_dlkm_a="$GITHUB_WORKSPACE"/super/vendor_dlkm.img \
+  --image vendor_dlkm_a="$pack_dir"/vendor_dlkm.img \
   --partition vendor_dlkm_b:readonly:0:qti_dynamic_partitions_b \
   --device super:9663676416 \
   --metadata-slots 3 \
   --group qti_dynamic_partitions_a:9663676416 \
   --group qti_dynamic_partitions_b:9663676416 \
   --virtual-ab -F \
-  --output "$GITHUB_WORKSPACE"/super/super.img
+  --output "$pack_dir"/super.img || exit 1
   End_Time 打包super
   for partition in "${partitions[@]}"; do
-    rm -rf "$GITHUB_WORKSPACE"/super/$partition.img
+    rm -rf "$pack_dir"/$partition.img
   done
 ### 生成 super.img 结束
 
@@ -436,33 +440,33 @@ partitions=("mi_ext" "product" "system" "system_ext" "vendor" "odm" "vendor_dlkm
 echo -e "${Red}- 开始生成刷机包"
 echo -e "${Red}- 开始压缩super"
 Start_Time
-sudo find "$GITHUB_WORKSPACE"/super/ -exec touch -t 200901010000.00 {} \;
-zstd -3 -f "$GITHUB_WORKSPACE"/super/super.img -o "$GITHUB_WORKSPACE"/firmware/super.img.zst || exit 1
-rm -f "$GITHUB_WORKSPACE"/super/super.img
+zstd -3 -f "$pack_dir"/super.img -o "$pack_dir"/super.img.zst || exit 1
+touch -t 200901010000.00 "$pack_dir/super.img.zst" || exit 1
+rm -f "$pack_dir"/super.img
 End_Time 压缩super
 # 生成刷机包
 echo -e "${Red}- 生成刷机包"
 Start_Time
-cd "$GITHUB_WORKSPACE"/firmware
-rom_zip="$GITHUB_WORKSPACE/zip/marble_HyperT-Kernel6.6-${port_os_version}-BaSO4.zip"
-zip_exclude=()
+cd "$GITHUB_WORKSPACE"/firmware || exit 1
+rom_zip="$pack_dir/rom.zip"
+zip_exclude=(-x super.img.zst)
 if [[ "$marble_aod_profile" == enabled ]]; then
-  zip_exclude=(-x images/dtbo.img)
+  zip_exclude+=(images/dtbo.img)
 fi
-zip -r -1 "$rom_zip" $(ls | grep -v '^super.img.zst$') "${zip_exclude[@]}" || exit 1
-zip -0 "$rom_zip" super.img.zst || exit 1
+zip -r -1 "$rom_zip" * "${zip_exclude[@]}" || exit 1
+(cd "$pack_dir" && zip -0 "$rom_zip" super.img.zst) || exit 1
 if [[ "$marble_aod_profile" == enabled ]]; then
   (cd "$k66/aod/prebuilt" && zip -1 "$rom_zip" images/dtbo.img) || exit 1
-  python3 "$k66/aod/install.py" --verify-zip "$rom_zip" || exit 1
 fi
+python3 "$k66/aod/install.py" --verify-zip "$rom_zip" "$pack_dir/super.img.zst" "$marble_aod_profile" || exit 1
 sudo rm -rf "$GITHUB_WORKSPACE"/images
 End_Time 压缩卡刷包
 # 定制 ROM 包名
 echo -e "${Red}- 定制 ROM 包名"
-md5=$(md5sum "$rom_zip")
+md5=$(md5sum "$rom_zip") || exit 1
 echo "MD5=${md5:0:32}" >>$GITHUB_ENV
 zip_md5=${md5:0:10}
 rom_name="marble_HyperT-Kernel6.6-${port_os_version}-BaSO4-${zip_md5}.zip"
-sudo mv "$rom_zip" "$GITHUB_WORKSPACE"/zip/"${rom_name}"
+mv -T "$rom_zip" "$GITHUB_WORKSPACE"/zip/"${rom_name}" || exit 1
 echo "rom_name=$rom_name" >>$GITHUB_ENV
 ### 输出刷机包结束

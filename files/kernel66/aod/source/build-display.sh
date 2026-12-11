@@ -37,7 +37,6 @@ else
     for file in "${als_files[@]}"; do install -m 0644 "$als/$file" "$work/msm/dsi/$file"; done
 fi
 apply "$here/base/sixzone-v17.patch"
-apply "$here/base/cwb-idle.patch"
 apply "$here/patches/m16t-doze-dbv-mode.patch"
 apply "$here/patches/m16t-30hz-horizontal-porch.patch"
 cp "$work/msm/dsi/dsi_display.c" "$work/dsi_display.hfp-baseline"
@@ -46,8 +45,13 @@ apply "$here/patches/marble-aod-thermal-limit.patch"
 python3 -B "$here/test-panel.py" "$work"
 apply "$here/patches/marble-aod-linear.patch"
 apply "$here/patches/marble-aod-redraw.patch"
+apply "$here/patches/marble-aod-error-recovery.patch"
+apply "$here/patches/marble-aod-pre-kickoff.patch"
 python3 -B "$here/test-linear-panel.py" "$work"
+python3 -B "$here/test-lp.py" "$work"
+python3 -B "$here/test-lp-connector.py" "$work"
 if [ "${MARBLE_AOD_CHECK_ONLY:-0}" = 1 ]; then exit 0; fi
+python3 -B "$here/verify-inputs.py" "$kernel" "$out" "$qcom" "$clang"
 
 dependencies=(
     "$qcom/mmrm-driver/Module.symvers"
@@ -62,7 +66,7 @@ source_root=$(dirname "$kernel")
 display_path=/usr/src/marble/qcom/display-drivers
 source_flags="-ffile-prefix-map=$source_root=/usr/src/marble -ffile-prefix-map=$work_relative=$display_path -ffile-prefix-map=$work=$display_path -fdebug-compilation-dir=/usr/src/marble"
 make -C "$kernel" O="$out" ARCH=arm64 LLVM=1 LLVM_IAS=1 LOCALVERSION= \
-    CC="$clang/clang" LD="$clang/ld.lld" -j2 M="$work_relative" KERNEL_SRC="$kernel" \
+    CC="$clang/clang" LD="$clang/ld.lld" -j2 M="$work" KERNEL_SRC="$kernel" \
     "KBUILD_EXTRA_SYMBOLS=${dependencies[*]}" DISPLAY_ROOT="$work" CONFIG_DRM_MSM=m MARBLE_LEGACY_ALS=y \
     "KCFLAGS=$source_flags" \
     modules > "$release/display-build.log" 2>&1 || { tail -60 "$release/display-build.log"; exit 1; }
@@ -74,7 +78,10 @@ for field in name vermagic depends softdep; do
 done
 python3 -B "$here/verify-abi.py" "$stock" "$candidate" "$out/Module.symvers" "${dependencies[@]}"
 python3 -B "$here/verify-layout.py" "$out/vmlinux" "$stock" "$candidate"
-if [ -n "${MARBLE_SIGN_KEY:-}" ] && [ -n "${MARBLE_SIGN_CERT:-}" ]; then
+if [ -n "${MARBLE_SIGN_KEY:-}${MARBLE_SIGN_CERT:-}" ]; then
+    : "${MARBLE_SIGN_KEY:?Module signing key is required}"
+    : "${MARBLE_SIGN_CERT:?Module signing certificate is required}"
+    python3 -B "$here/verify-module-signature.py" "$MARBLE_SIGN_CERT" "$stock"
     "$out/scripts/sign-file" sha256 "$MARBLE_SIGN_KEY" "$MARBLE_SIGN_CERT" "$candidate"
     python3 -B "$here/verify-module-signature.py" "$MARBLE_SIGN_CERT" "$candidate"
     install -m 0644 "$candidate" "$release/msm_drm.ko"

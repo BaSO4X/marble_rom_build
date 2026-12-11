@@ -25,7 +25,6 @@ final class DoubleTapSettings {
     private final Context context;
     private final Handler worker;
     private final Runnable sync = this::syncSetting;
-    private boolean ownerActive = true;
     private int attempts;
 
     DoubleTapSettings(Context context, Handler worker) {
@@ -45,9 +44,6 @@ final class DoubleTapSettings {
         filter.addAction(Intent.ACTION_USER_UNLOCKED);
         context.registerReceiver(new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
-                String action = intent.getAction();
-                if (Intent.ACTION_USER_BACKGROUND.equals(action)) ownerActive = false;
-                if (Intent.ACTION_USER_FOREGROUND.equals(action)) ownerActive = true;
                 schedule();
             }
         }, filter, null, worker, Context.RECEIVER_NOT_EXPORTED);
@@ -62,7 +58,8 @@ final class DoubleTapSettings {
 
     private void syncSetting() {
         try {
-            int desired = ownerActive && Settings.Secure.getInt(
+            int desired = context.getSystemService(UserManager.class).isUserForeground()
+                    && Settings.Secure.getInt(
                     context.getContentResolver(), SETTING, 0) == 1 ? '1' : '0';
             int current;
             try (var in = new FileInputStream(NODE)) {

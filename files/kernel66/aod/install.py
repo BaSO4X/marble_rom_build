@@ -38,6 +38,10 @@ def install(assets, workspace):
     config = json.loads((assets / "baseline.json").read_text(encoding="utf-8"))
     images = under(workspace, "images")
     product = under(images, "product")
+    tracked_apks = {Path(name).name for name in config["assets"] if name.startswith("app/")}
+    for candidate in (product / "app").glob("MarbleAodAls*.apk"):
+        if candidate.name not in tracked_apks:
+            raise ValueError(f"stale AOD APK in product staging: {candidate.name}")
     policy = product / "etc/selinux"
     updated = {}
     original = {}
@@ -133,21 +137,33 @@ def install(assets, workspace):
     return True
 
 
-def verify_zip(assets, archive):
+def verify_zip(assets, archive, super_image, aod_enabled):
     config = json.loads((assets / "baseline.json").read_text(encoding="utf-8"))
     with ZipFile(archive) as package:
+        names = package.namelist()
+        if len(names) != len(set(names)):
+            raise ValueError("duplicate entries in the finished ROM ZIP")
+        if "super.img.zst" not in names:
+            raise ValueError("missing super.img.zst in the finished ROM ZIP")
+        expected_super = file_digest(super_image)
+        with package.open("super.img.zst") as compressed:
+            if hashlib.file_digest(compressed, "sha256").hexdigest() != expected_super:
+                raise ValueError("super.img.zst differs from the just-built image")
         name = "images/dtbo.img"
-        if package.namelist().count(name) != 1 or digest(package.read(name)) != config["prebuilt"][name]:
+        if aod_enabled and (name not in names or
+                            digest(package.read(name)) != config["prebuilt"][name]):
             raise ValueError("wrong DTBO in the finished ROM ZIP")
 
 
 if __name__ == "__main__":
     try:
         assets = Path(__file__).resolve().parent
-        if len(sys.argv) == 3 and sys.argv[1] == "--verify-zip":
-            verify_zip(assets, Path(sys.argv[2]))
-        else:
+        if len(sys.argv) == 5 and sys.argv[1] == "--verify-zip" and sys.argv[4] in ("enabled", "stock"):
+            verify_zip(assets, Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4] == "enabled")
+        elif len(sys.argv) == 2 and not sys.argv[1].startswith("-"):
             enabled = install(assets, Path(sys.argv[1]).resolve())
             print("enabled" if enabled else "stock")
+        else:
+            sys.exit("Usage: install.py WORKSPACE | --verify-zip ZIP SUPER_ZST enabled|stock")
     except (OSError, ValueError, ET.ParseError, BadZipFile) as error:
         sys.exit(f"Marble AOD: {error}")

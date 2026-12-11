@@ -1,0 +1,86 @@
+--- a/msm/dsi/dsi_panel.c
++++ b/msm/dsi/dsi_panel.c
+@@ -4558,6 +4558,7 @@
+ 		dsi_panel_mi_aod_als_mode(panel, false);
+ 		DSI_ERR("[%s] failed to send DSI_CMD_SET_LP1 cmd, rc=%d\n",
+ 		       panel->name, rc);
++		goto exit;
+ 	}
+ 
+ 	rc = dsi_panel_mi_set_doze(panel, true);
+@@ -4586,6 +4587,10 @@
+ 		DSI_ERR("[%s] failed to send DSI_CMD_SET_LP2 cmd, rc=%d\n",
+ 		       panel->name, lp2_rc);
+ 
++	if (lp2_rc) {
++		rc = lp2_rc;
++		goto exit;
++	}
+ 	rc = dsi_panel_mi_set_doze(panel, true);
+ 	dsi_panel_mi_aod_als_mode(panel, !lp2_rc && !rc);
+ exit:
+--- a/msm/sde/sde_connector.c
++++ b/msm/sde/sde_connector.c
+@@ -854,6 +854,8 @@
+ 		mutex_unlock(&c_conn->lock);
+ 		rc = set_power(connector, mode, display);
+ 		mutex_lock(&c_conn->lock);
++		if (rc)
++			return rc;
+ 	}
+ 	c_conn->last_panel_power_mode = mode;
+ 
+@@ -1120,7 +1122,7 @@
+ {
+ 	struct sde_connector *c_conn;
+ 	struct sde_connector_state *c_state;
+-	int idx;
++	int idx, lp_rc = 0;
+ 	u32 b_lvl;
+ 
+ 	if (!connector) {
+@@ -1132,6 +1134,14 @@
+ 	c_state = to_sde_connector_state(connector->state);
+ 
+ 	mutex_lock(&c_conn->property_info.property_lock);
++	/* Retry a failed LP transition even if the atomic property is unchanged. */
++	mutex_lock(&c_conn->lock);
++	if (c_conn->dpms_mode == DRM_MODE_DPMS_ON &&
++	    c_conn->lp_mode != c_conn->last_panel_power_mode &&
++	    c_conn->lp_mode == sde_connector_get_property(connector->state, CONNECTOR_PROP_LP))
++		lp_rc = _sde_connector_update_power_locked(c_conn);
++	mutex_unlock(&c_conn->lock);
++
+ 	while ((idx = msm_property_pop_dirty(&c_conn->property_info,
+ 					&c_state->property_state)) >= 0) {
+ 		switch (idx) {
+@@ -1139,7 +1149,7 @@
+ 			mutex_lock(&c_conn->lock);
+ 			c_conn->lp_mode = sde_connector_get_property(
+ 					connector->state, CONNECTOR_PROP_LP);
+-			_sde_connector_update_power_locked(c_conn);
++			lp_rc = _sde_connector_update_power_locked(c_conn);
+ 			mutex_unlock(&c_conn->lock);
+ 			break;
+ 		case CONNECTOR_PROP_HDR_METADATA:
+@@ -1172,7 +1182,7 @@
+ 		c_conn->bl_scale_dirty = false;
+ 	}
+ 
+-	return 0;
++	return lp_rc;
+ }
+ 
+ struct sde_connector_dyn_hdr_metadata *sde_connector_get_dyn_hdr_meta(
+--- a/msm/dsi/dsi_panel_mi.c
++++ b/msm/dsi/dsi_panel_mi.c
+@@ -694,6 +694,9 @@
+ 	dbv_ceiling = min_t(u32, dbv_ceiling, mi->doze_hbm_dbv);
+ 	if (mi->aod_als_ceiling)
+ 		dbv_ceiling = min_t(u32, dbv_ceiling, mi->aod_als_ceiling - 1);
++	/* A failed cooling write must not strand the panel above the new cap. */
++	if ((u32)applied > dbv_ceiling)
++		dbv = dbv_ceiling;
+ 	/* Allow small upward steps out of a thermal cap below native LBM. */
+ 	floor = min_t(u32, mi->doze_lbm_dbv, applied);
+ 	if (dbv < min_t(u32, floor, dbv_ceiling) || dbv > dbv_ceiling)

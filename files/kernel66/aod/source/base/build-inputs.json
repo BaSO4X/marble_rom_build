@@ -7,5 +7,6 @@
   "qcom/opensource/securemsm-kernel/Module.symvers": "9e34e69ea9d4f6a09f53b15655cb1c54f3a9cb41813de05516cdaaf812923c21",
   "qcom/opensource/synx-kernel-v1/Module.symvers": "bd0d7374b561c95c9902eb340725a5835a48032a1778127255fde864ea1fdd0c",
   "qcom/opensource/mm-drivers/sync_fence/Module.symvers": "256011e1ba593b10efd9108cf07e0c1a3e1517a7a830efab52df034fa14a8cd8",
-  "qcom/opensource/mm-drivers/msm_ext_display/Module.symvers": "c62d1bace9332158baa9d931df54108347d3146fa7e481ce53a08b71a68948f3"
+  "qcom/opensource/mm-drivers/msm_ext_display/Module.symvers": "c62d1bace9332158baa9d931df54108347d3146fa7e481ce53a08b71a68948f3",
+  "clang/bin/clang": "dc739fc44bb889146bd47732912cad457200af7de7c2fb5a7509b7a9974d6d67"
 }

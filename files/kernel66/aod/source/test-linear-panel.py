@@ -56,8 +56,9 @@ int main(void)
     assert(dsi_panel_mi_aod_als_limit(&p, 120, true) == -EIO);
     assert(dsi_panel_mi_aod_als_get_dbv(&p) == 245);
     reject = 0;
-    assert(dsi_panel_mi_apply_doze(&p, DSI_PANEL_MI_DOZE_LBM, false, false) == 0);
-    assert(dsi_panel_mi_aod_als_get_dbv(&p) == 120);
+    assert(dsi_panel_mi_aod_als_set(&p, gen, 237, 245) == 0);
+    assert(capped_dbv == 120 && dsi_panel_mi_aod_als_get_dbv(&p) == 120);
+    puts("PASS failed thermal DSI cap recovers on the next generation-tagged write");
     assert(dsi_panel_mi_aod_als_limit(&p, 0, true) == 0);
     assert(dsi_panel_mi_aod_als_get_dbv(&p) == 0);
     assert(dsi_panel_mi_aod_als_set(&p, gen, 8, 245) == -ERANGE);

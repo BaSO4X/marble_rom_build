@@ -55,6 +55,20 @@ final class OfflineTest {
         check(down.get(0) == 237 && down.get(down.size() - 1) == 20);
         check(LightBands.step(up.get(5), 20) == up.get(4));
         System.out.println("PASS linear lux mapping and monotonic ramp, up=" + up + " down=" + down);
+        var window = new RampWindow();
+        int applied = 245;
+        for (long ms = 10; ms < 1660; ms += 65) {
+            check(window.allow(ms, -1));
+            applied = LightBands.step(applied, 20);
+        }
+        for (long ms = 1660; applied < 245; ms += 65) {
+            check(window.allow(ms, 1));
+            applied = LightBands.step(applied, 245);
+        }
+        check(!window.allow(6010, -1));
+        window.reset();
+        check(window.allow(6011, 1));
+        System.out.println("PASS 65 ms ramp reversal completes with a bounded wake window");
         var pattern = Pattern.compile("tcs3701 Ambient Light Sensor Wakeup \\[([0-9.]+)\\]");
         var changes = new ArrayList<Integer>();
         var samples = new ArrayList<Float>();

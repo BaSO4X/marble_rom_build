@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="org.zeroarch.marble.aod" android:versionCode="4" android:versionName="0.4">
+    package="org.zeroarch.marble.aod" android:versionCode="5" android:versionName="0.5">
     <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="35" />
     <permission android:name="org.zeroarch.marble.aod.CONTROL_AOD" android:protectionLevel="signature" />
     <uses-permission android:name="org.zeroarch.marble.aod.CONTROL_AOD" />

@@ -1,0 +1,22 @@
+--- a/msm/sde/sde_connector.c
++++ b/msm/sde/sde_connector.c
+@@ -1241,7 +1241,7 @@
+ 	}
+ 
+ 	if (!c_conn->ops.pre_kickoff)
+-		return 0;
++		goto end;
+ 
+ 	params.rois = &c_state->rois;
+ 	params.hdr_meta = &c_state->hdr_meta;
+@@ -1250,9 +1250,9 @@
+ 
+ 	rc = c_conn->ops.pre_kickoff(connector, c_conn->display, &params, force_update_dsi_clocks);
+ 
++end:
+ 	if (c_conn->connector_type == DRM_MODE_CONNECTOR_DSI)
+ 		display->queue_cmd_waits = false;
+-end:
+ 	return rc;
+ }
+ 

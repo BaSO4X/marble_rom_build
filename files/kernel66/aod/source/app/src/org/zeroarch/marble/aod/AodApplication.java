@@ -19,7 +19,7 @@ import java.io.IOException;
 public final class AodApplication extends Application implements DisplayManager.DisplayListener {
     private static final String TAG = "MarbleAodAls";
     private static final String PANEL = "/sys/class/backlight/panel0-backlight/marble_aod_level";
-    private static final int WAKE_TIMEOUT_MS = 3_000;
+    private static final int PANEL_RETRIES = 12;
     private static final int PANEL_RETRY_MS = 67;
 
     private final PanelBackend panel = new PanelBackend(PANEL);
@@ -27,7 +27,7 @@ public final class AodApplication extends Application implements DisplayManager.
     private Handler handler;
     private PowerManager.WakeLock rampWakeLock;
     private long nextStep;
-    private long rampDeadline;
+    private final RampWindow window = new RampWindow();
     private DisplayManager displays;
     private SensorManager sensors;
     private Sensor light;
@@ -53,14 +53,18 @@ public final class AodApplication extends Application implements DisplayManager.
         if (power == null) return;
         rampWakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, TAG + ":brightness");
         rampWakeLock.setReferenceCounted(false);
-        power.addThermalStatusListener(handler::post, status -> requestStep());
+        power.addThermalStatusListener(handler::post, status -> {
+            if (listener != null) listener.attempts = PANEL_RETRIES;
+            requestStep();
+        });
         displays.registerDisplayListener(this, handler);
         handler.post(this::updateSubscription);
     }
 
     private boolean suspended() {
         Display display = displays.getDisplay(Display.DEFAULT_DISPLAY);
-        return display != null && display.getState() == Display.STATE_DOZE_SUSPEND;
+        return display != null && display.getState() == Display.STATE_DOZE_SUSPEND
+                && Math.abs(display.getRefreshRate() - 30f) < 0.5f;
     }
 
     private void updateSubscription() {
@@ -100,16 +104,12 @@ public final class AodApplication extends Application implements DisplayManager.
 
     private void releaseWakeLock() {
         if (rampWakeLock.isHeld()) rampWakeLock.release();
-        rampDeadline = 0;
+        window.reset();
     }
 
     private void step() {
         if (listener == null || !suspended()) {
             stopSubscription();
-            return;
-        }
-        if (rampDeadline != 0 && SystemClock.elapsedRealtime() >= rampDeadline) {
-            releaseWakeLock();
             return;
         }
         var source = listener;
@@ -121,9 +121,8 @@ public final class AodApplication extends Application implements DisplayManager.
                 return;
             }
             if (state.applied() < 0) {
-                releaseWakeLock();
                 // DisplayManager can reach DozeSuspend before the kernel commits LP2.
-                if (source.attempts-- > 0) handler.postDelayed(ramp, PANEL_RETRY_MS);
+                retryPanel(source);
                 return;
             }
             source.generation = state.generation();
@@ -137,7 +136,13 @@ public final class AodApplication extends Application implements DisplayManager.
                 releaseWakeLock();
                 return;
             }
-            int next = LightBands.step(applied, target);
+            // A lower thermal cap takes priority over the ambient ramp step limit.
+            boolean aboveCap = applied > state.ceiling();
+            if (!aboveCap && !allowStep(Integer.compare(target, applied))) {
+                releaseWakeLock();
+                return;
+            }
+            int next = aboveCap ? state.ceiling() : LightBands.step(applied, target);
             panel.write(state, next);
             source.ownsLevel = true;
             nextStep = SystemClock.uptimeMillis() + LightBands.STEP_MS;
@@ -145,21 +150,29 @@ public final class AodApplication extends Application implements DisplayManager.
                 releaseWakeLock();
                 Log.i(TAG, "generation=" + state.generation() + " lux=" + source.lux + " DBV=" + next);
             } else {
-                if (rampDeadline == 0) {
-                    rampWakeLock.acquire(WAKE_TIMEOUT_MS);
-                    rampDeadline = SystemClock.elapsedRealtime() + WAKE_TIMEOUT_MS;
-                }
                 handler.postAtTime(ramp, nextStep);
             }
         } catch (IOException ex) {
-            releaseWakeLock();
             // A thermal update may race the write. Reread instead of replaying its stale value.
-            if (source.attempts-- > 0) handler.postDelayed(ramp, PANEL_RETRY_MS);
+            retryPanel(source);
             long now = SystemClock.elapsedRealtime();
             if (now - lastError >= 30_000) {
                 lastError = now;
                 Log.w(TAG, "AOD brightness submission unavailable", ex);
             }
+        }
+    }
+
+    private boolean allowStep(int direction) {
+        if (!window.active()) rampWakeLock.acquire(RampWindow.MAX_WAKE_MS);
+        return window.allow(SystemClock.elapsedRealtime(), direction);
+    }
+
+    private void retryPanel(SampleListener source) {
+        if (source.attempts-- > 0 && allowStep(0)) {
+            handler.postDelayed(ramp, PANEL_RETRY_MS);
+        } else {
+            releaseWakeLock();
         }
     }
 
@@ -175,7 +188,7 @@ public final class AodApplication extends Application implements DisplayManager.
             if (listener != this || !suspended() || event.timestamp < startedAt
                     || event.values.length == 0 || !LightBands.valid(event.values[0])) return;
             lux = event.values[0];
-            attempts = 5;
+            attempts = PANEL_RETRIES;
             requestStep();
         }
 
