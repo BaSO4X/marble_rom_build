@@ -37,6 +37,6 @@
   },
   "prebuilt": {
     "images/dtbo.img": "354e843d2f8b22c81d812df59271ebcb1a27bcd789518743e79e5c59a9068060",
-    "modules/msm_drm.ko": "175b4f36fd51ffe201299bbd537a4b455d1ef81e10e1ce11ecaa9f31fb360c68"
+    "modules/msm_drm.ko": "580071b9a29f892b3ac9f11e03532b257bc8930d22a4a59dc9ac6a30a9e5b375"
   }
 }
