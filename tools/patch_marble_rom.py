@@ -12,8 +12,9 @@ on property:persist.sys.stability.SmartCacheEnable=true
 
 """
 DOMAINS = (
-    "bluetooth", "nfc", "platform_app", "platform_app_36", "priv_app_36",
-    "radio", "system_app", "vendor_qcc_app",
+    "bluetooth", "mediaprovider", "mediaserver", "nfc", "platform_app",
+    "platform_app_36", "priv_app", "priv_app_36", "radio", "system_app",
+    "vendor_qcc_app",
 )
 
 
