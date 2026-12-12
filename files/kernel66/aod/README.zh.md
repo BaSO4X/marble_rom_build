@@ -12,7 +12,7 @@
 | 产物 | SHA-256 |
 | --- | --- |
 | `dtbo.img` | `354e843d2f8b22c81d812df59271ebcb1a27bcd789518743e79e5c59a9068060` |
-| `msm_drm.ko` | `580071b9a29f892b3ac9f11e03532b257bc8930d22a4a59dc9ac6a30a9e5b375` |
+| `msm_drm.ko` | `3322c22f96472d500bd40a7626017b09384c5339b3652dbb40c2074de248457b` |
 | `MarbleAodAls-v5.apk` | `fd8bc1dfd0ab546e5e3ddc443e4e11058d0cd5a83bebe457de58c61e8a6c25b6` |
 
 ## 源码与验收
