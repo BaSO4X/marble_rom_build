@@ -24,16 +24,16 @@
   },
   "assets": {
     "app/MarbleAodAls-v5.apk": "fd8bc1dfd0ab546e5e3ddc443e4e11058d0cd5a83bebe457de58c61e8a6c25b6",
-    "etc/init/marble-aod-als.rc": "a1b141e77602639ec6dc7d5c59e40783bb9c29a1368f42f406b32c242c1a983e",
+    "etc/init/marble-aod-als.rc": "46b88fd23a206780fff554230d5e6bfdc911655e607c426ac16dd36050aca2f4",
     "etc/permissions/marble-aod-als.xml": "b534e05fc352fdf8ead356ea5c3e4226ed8856316cf506c18adaebf2de0fec98"
   },
-  "original_drm_sha256": "8085a4fae6632a35f60fe1cb1c751662782792c64e7a95fcb61b0fe87ca618e9",
+  "original_drm_sha256": "175b4f36fd51ffe201299bbd537a4b455d1ef81e10e1ce11ecaa9f31fb360c68",
   "boot_and_touch": {
     "firmware/images/boot.img": "36d45af05ac1cf71890029885a38df1e3d8eeef84acfd05c7c2a22172a3de5dd",
     "firmware/images/vendor_boot.img": "42d294635451cafecf9bd69dec407f154902342e9ac299b9b7686fcf986155ad",
-    "firmware/images/dtbo.img": "c8e5aa3daea9104caae57806bafbdaa466e61e066559c279271f368c43871f97",
+    "firmware/images/dtbo.img": "354e843d2f8b22c81d812df59271ebcb1a27bcd789518743e79e5c59a9068060",
     "images/vendor_dlkm/lib/modules/xiaomi_touch.ko": "5d9f1a5f0f16f9f649dd86c6a58e8d9ab8ca1eea7fc6baf17888f54516dcf4d7",
-    "images/vendor_dlkm/lib/modules/goodix_ts.ko": "5dd47632a04c3b5063dd4e7d61ff812093de6dd93dafd3e2eb37eeed4c41d69a"
+    "images/vendor_dlkm/lib/modules/goodix_ts.ko": "c373a507d0b4ea33b2fe57c8de9beaa009f367f04546906fa8cb3dea892bf56a"
   },
   "prebuilt": {
     "images/dtbo.img": "354e843d2f8b22c81d812df59271ebcb1a27bcd789518743e79e5c59a9068060",

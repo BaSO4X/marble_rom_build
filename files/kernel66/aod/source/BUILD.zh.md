@@ -1,6 +1,6 @@
 # 重建 Marble 6.6 显示模块
 
-ROM 打包使用 `prebuilt/modules/msm_drm.ko`。以下步骤用于审阅对应源码、重编模块和复核 ABI，独立于作者的 ROM 打包工作流。
+ROM 打包使用 `files/kernel66/vendor_dlkm/lib/modules/msm_drm.ko`。以下步骤用于审阅对应源码、重编模块和复核 ABI，独立于作者的 ROM 打包工作流。
 
 ## 构建输入
 
@@ -18,6 +18,6 @@ bash build-display.sh "$KERNEL_SRC" "$KBUILD_OUT" "$QCOM_OPENSOURCE" \
     "$QCOM_OPENSOURCE/display-drivers" "$CLANG_BIN" "$BASELINE_MSM_DRM_KO" "$OUTPUT_DIR"
 ```
 
-脚本复制源码并依次应用原生光感兼容层、Sixzone 1.7、原生常显亮度命令、30 Hz HFP、净室 AOD 光感后端、热控限亮、线性调光、重绘保亮、故障恢复及 SM7475 WB2 并发写回保护补丁。通过 `git apply --check` 校验每步。随后运行源码回归，构建、去除调试节、检查导入和导出 CRC、KCFI 与 BTF 成员偏移，再使用 `scripts/sign-file` 签名并用 X.509 公钥验签。`MARBLE_AOD_CHECK_ONLY=1` 只执行补丁应用以及面板与低功耗状态切换回归。
+脚本复制源码并依次应用原生光感兼容层、Sixzone 1.7、原生常显亮度命令、30 Hz HFP、净室 AOD 光感后端、热控限亮、线性调光、重绘保亮、故障恢复、SM7475 WB2 并发写回保护及 vblank IRQ 回滚重试补丁。通过 `git apply --check` 校验每步。随后运行源码回归，构建、去除调试节、检查导入和导出 CRC、KCFI 与 BTF 成员偏移，再使用 `scripts/sign-file` 签名并用 X.509 公钥验签。`MARBLE_AOD_CHECK_ONLY=1` 只执行补丁应用以及面板与低功耗状态切换回归。
 
 热控回归覆盖常显已经升档后限值收紧、限值低于低亮档和为零、发送失败后重试、解除限值、正常 Doze 亮度提交、FOD、120 Hz 和 VM 不持有面板。DTBO 模式表和两条初始化命令对应 `patches/marble-m16t-*.patch`。该镜像以作者原始 DTBO 为底座，其他 DTBO 表项保留原载荷。替换设备树时须重新核对所用索引、容量与 AVB。

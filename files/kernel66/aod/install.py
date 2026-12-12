@@ -64,10 +64,10 @@ def install(assets, workspace):
     drm_relative = "images/vendor_dlkm/lib/modules/msm_drm.ko"
     drm = under(workspace, drm_relative)
     current_drm = file_digest(drm)
-    if current_drm == config["prebuilt"]["modules/msm_drm.ko"]:
-        installed = True
-    elif not mismatches and current_drm != config["original_drm_sha256"]:
-        mismatches.append(drm_relative)
+    # make.sh stages the release module directly from vendor_dlkm.
+    if current_drm not in (config["prebuilt"]["modules/msm_drm.ko"],
+                           config["original_drm_sha256"]):
+        raise ValueError("unexpected staged msm_drm.ko")
     if not mismatches:
         for relative, expected in config["boot_and_touch"].items():
             if file_digest(under(workspace, relative)) != expected:
@@ -75,13 +75,21 @@ def install(assets, workspace):
     if mismatches:
         if installed:
             raise ValueError(f"inconsistent AOD staging: {', '.join(mismatches)}")
+        if current_drm != config["original_drm_sha256"]:
+            fallback = (assets / "fallback/msm_drm.ko").read_bytes()
+            if digest(fallback) != config["original_drm_sha256"]:
+                raise ValueError("fallback msm_drm.ko checksum mismatch")
+            drm.write_bytes(fallback)
         print(f"Marble AOD: keeping original ROM payloads ({', '.join(mismatches)})", file=sys.stderr)
         return False
 
     mapping = mapping_path.read_bytes()
     payloads = {}
     for relative, expected in config["prebuilt"].items():
-        payload = (assets / "prebuilt" / relative).read_bytes()
+        source = assets / "prebuilt"
+        if relative == "modules/msm_drm.ko":
+            source = assets.parent / "vendor_dlkm/lib"
+        payload = (source / relative).read_bytes()
         if digest(payload) != expected:
             raise ValueError(f"payload checksum mismatch: {relative}")
         payloads[relative] = payload

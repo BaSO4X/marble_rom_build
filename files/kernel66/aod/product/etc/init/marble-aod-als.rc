@@ -3,9 +3,6 @@ on property:sys.boot_completed=1
     restorecon /sys/devices/platform/soc/ae00000.qcom,mdss_mdp/backlight/panel0-backlight/marble_aod_level
     chown root oem_2997 /sys/devices/platform/soc/ae00000.qcom,mdss_mdp/backlight/panel0-backlight/marble_aod_level
     chmod 0660 /sys/devices/platform/soc/ae00000.qcom,mdss_mdp/backlight/panel0-backlight/marble_aod_level
-    wait /sys/module/goodix_ts/parameters/legacy_double_tap_key 5
-    restorecon /sys/module/goodix_ts/parameters/legacy_double_tap_key
-    write /sys/module/goodix_ts/parameters/legacy_double_tap_key Y
     wait /sys/devices/virtual/touch/touch_dev/gesture_double_tap_enabled 5
     restorecon /sys/devices/virtual/touch/touch_dev/gesture_double_tap_enabled
     chown root oem_2997 /sys/devices/virtual/touch/touch_dev/gesture_double_tap_enabled

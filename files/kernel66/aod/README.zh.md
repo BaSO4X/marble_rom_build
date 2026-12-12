@@ -5,9 +5,10 @@
 ## 随 ROM 打包的产物
 
 - `prebuilt/images/dtbo.img` 在索引 2 补回第四档 30 Hz，并在 Sleep Out 前恢复该面板的两条原厂初始化命令。其余 8 项 DTBO 载荷、选板参数及物理尺寸一致。
-- `prebuilt/modules/msm_drm.ko` 在该面板的 30 Hz 视频模式使用 HFP。在 LP2 中，光感在原生 20–245 DBV 范围内线性映射，热控可进一步降低上限。过渡每步最多 8 DBV，写后等待 34 ms。常显跨分钟重绘时保留已提交的亮度。上限低于低亮档时以较低 DBV 提交，指纹高亮期间留到常显路径恢复再应用。120 Hz 与亮屏沿用原路径。
-- 此分支的 `goodix_ts.ko` 与 `xiaomi_touch.ko` 已与实测双击修复产物逐字节一致，现有 `modules.dep` 已声明依赖。ROM 启动时由 init 开启 Goodix 的 `KEY_WAKEUP` 兼容上报，预装应用将 `Settings.Secure.double_tap_to_wake` 同步到触控驱动，用户关掉设置后仍可关闭唤醒。
-- 预装的 `MarbleAodAls-v5.apk` 使用标准唤醒型 `TYPE_LIGHT` 光感。小米 DozeService 仍负责常显状态和样式。ROM 打包固定 EROFS 时间戳，v5 使用单独的 APK 文件名，让 PackageManager 重新解析应用及权限。包名和签名证书沿用原版。脚本校验 product 策略、启动镜像与模块的配对，再向现有打包树接入预构建产物。其他底包沿用原模块、原 DTBO 和原产品文件。匹配底包的候选损坏或部分写入异常会终止构建。
+- `../vendor_dlkm/lib/modules/msm_drm.ko` 在该面板的 30 Hz 视频模式使用 HFP。在 LP2 中，光感在原生 20–245 DBV 范围内线性映射，热控可进一步降低上限。过渡每步最多 8 DBV，写后等待 34 ms。常显跨分钟重绘时保留已提交的亮度。上限低于低亮档时以较低 DBV 提交，指纹高亮期间留到常显路径恢复再应用。120 Hz 与亮屏沿用原路径。
+- 沿用上游 6c6f73c 的 Goodix 模块，不再等待已移除的调试开关。预装应用将 `Settings.Secure.double_tap_to_wake` 同步到触控驱动。
+- 匹配失败时，安装脚本将打包树中的显示模块恢复为 `fallback/msm_drm.ko`（上游 c707780）。该文件不打入匹配的 HyperT。
+- 预装的 `MarbleAodAls-v5.apk` 使用标准唤醒型 `TYPE_LIGHT` 光感。小米 DozeService 仍负责常显状态和样式。ROM 打包固定 EROFS 时间戳，v5 使用单独的 APK 文件名，让 PackageManager 重新解析应用及权限。包名和签名证书沿用原版。脚本校验 product 策略、启动镜像与模块的配对，再向现有打包树接入预构建产物。其他底包沿用上游模块、上游 DTBO 和原产品文件。匹配底包的候选损坏或部分写入异常会终止构建。
 
 | 产物 | SHA-256 |
 | --- | --- |
@@ -30,3 +31,5 @@
 SM7475 的 WB2 在途写回持有路由、IRQ 和目标映射。匹配 WB_DONE 后登记 STOP 并交付 retire fence，清位锁存后释放映射和 IRQ。完成中断永久丢失时保留旧 fence 与映射，隔离后续写回，主屏继续提交。
 
 实机验证覆盖 96×96 写回、30 Hz 常显唤醒、系统录屏和深睡恢复。系统录屏走虚拟显示，此次日志能直接对齐的硬件写回 ROI 为 96×96。
+
+vblank IRQ 查询、注册或使能失败时撤销本轮引用。CRTC worker 在可睡眠上下文最多尝试三次，持续失败后由 100 ms 冷却期之后的下一次提交重新排队。10 轮 30/60/120 Hz 切换均以 animationEnd 结束，未在实机注入 IRQ 故障。
