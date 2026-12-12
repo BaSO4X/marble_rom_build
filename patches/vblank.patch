@@ -1,0 +1,436 @@
+diff --git a/msm/sde/sde_core_irq.c b/msm/sde/sde_core_irq.c
+index a80b341..6c27045 100644
+--- a/msm/sde/sde_core_irq.c
++++ b/msm/sde/sde_core_irq.c
+@@ -141,19 +141,20 @@ static int _sde_core_irq_enable(struct sde_kms *sde_kms, int irq_idx)
+ 	SDE_EVT32(irq_idx,
+ 			atomic_read(&sde_kms->irq_obj.enable_counts[irq_idx]));
+ 
+-	if (atomic_inc_return(&sde_kms->irq_obj.enable_counts[irq_idx]) == 1) {
++	if (!atomic_read(&sde_kms->irq_obj.enable_counts[irq_idx])) {
+ 		spin_lock_irqsave(&sde_kms->irq_obj.cb_lock, irq_flags);
+-		/* empty callback list but interrupt is being enabled */
+ 		if (list_empty(&sde_kms->irq_obj.irq_cb_tbl[irq_idx]))
+-			SDE_ERROR("enabling irq_idx=%d with no callback\n",
+-					irq_idx);
++			SDE_ERROR("enabling irq_idx=%d with no callback\n", irq_idx);
+ 		spin_unlock_irqrestore(&sde_kms->irq_obj.cb_lock, irq_flags);
++	}
+ 
+-		spin_lock_irqsave(&sde_kms->hw_intr->irq_lock, irq_flags);
+-		ret = sde_kms->hw_intr->ops.enable_irq_nolock(
+-				sde_kms->hw_intr, irq_idx);
+-		spin_unlock_irqrestore(&sde_kms->hw_intr->irq_lock, irq_flags);
++	spin_lock_irqsave(&sde_kms->hw_intr->irq_lock, irq_flags);
++	if (atomic_inc_return(&sde_kms->irq_obj.enable_counts[irq_idx]) == 1) {
++		ret = sde_kms->hw_intr->ops.enable_irq_nolock(sde_kms->hw_intr, irq_idx);
++		if (ret)
++			atomic_dec(&sde_kms->irq_obj.enable_counts[irq_idx]);
+ 	}
++	spin_unlock_irqrestore(&sde_kms->hw_intr->irq_lock, irq_flags);
+ 
+ 	if (ret)
+ 		SDE_ERROR("Fail to enable IRQ for irq_idx:%d\n", irq_idx);
+@@ -206,9 +207,12 @@ static int _sde_core_irq_disable(struct sde_kms *sde_kms, int irq_idx)
+ 
+ 	spin_lock_irqsave(&sde_kms->hw_intr->irq_lock, irq_flags);
+ 	if (atomic_add_unless(&sde_kms->irq_obj.enable_counts[irq_idx], -1, 0)
+-		&& atomic_read(&sde_kms->irq_obj.enable_counts[irq_idx]) == 0)
++		&& atomic_read(&sde_kms->irq_obj.enable_counts[irq_idx]) == 0) {
+ 		ret = sde_kms->hw_intr->ops.disable_irq_nolock(
+ 				sde_kms->hw_intr, irq_idx);
++		if (ret)
++			atomic_inc(&sde_kms->irq_obj.enable_counts[irq_idx]);
++	}
+ 	spin_unlock_irqrestore(&sde_kms->hw_intr->irq_lock, irq_flags);
+ 
+ 	if (ret)
+diff --git a/msm/sde/sde_crtc.c b/msm/sde/sde_crtc.c
+index 792ec71..e4ebec7 100644
+--- a/msm/sde/sde_crtc.c
++++ b/msm/sde/sde_crtc.c
+@@ -627,6 +627,13 @@ static void sde_crtc_destroy(struct drm_crtc *crtc)
+ 	if (!crtc)
+ 		return;
+ 
++	spin_lock_irq(&sde_crtc->vblank_ctrl_lock);
++	sde_crtc->vblank_stopping = true;
++	spin_unlock_irq(&sde_crtc->vblank_ctrl_lock);
++	kthread_flush_work(&sde_crtc->vblank_ctrl_work);
++	if (sde_crtc->vblank_pm_held)
++		sde_crtc_vblank(crtc, false);
++
+ 	if (sde_crtc->vsync_event_sf)
+ 		sysfs_put(sde_crtc->vsync_event_sf);
+ 	if (sde_crtc->retire_frame_event_sf)
+@@ -4348,6 +4355,8 @@ static void sde_crtc_atomic_begin(struct drm_crtc *crtc,
+ }
+ #endif
+ 
++static void vblank_retry_on_commit(struct sde_crtc *c);
++
+ static void sde_crtc_atomic_flush_common(struct drm_crtc *crtc,
+ 		struct drm_atomic_state *state)
+ {
+@@ -4388,6 +4397,7 @@ static void sde_crtc_atomic_flush_common(struct drm_crtc *crtc,
+ 	SDE_DEBUG("crtc%d\n", crtc->base.id);
+ 
+ 	sde_crtc = to_sde_crtc(crtc);
++	vblank_retry_on_commit(sde_crtc);
+ 	cstate = to_sde_crtc_state(crtc->state);
+ 	dev = crtc->dev;
+ 	priv = dev->dev_private;
+@@ -4876,6 +4886,8 @@ static int _sde_crtc_vblank_enable(
+ {
+ 	struct drm_crtc *crtc;
+ 	struct drm_encoder *enc;
++	u32 acquired = 0;
++	int ret = 0;
+ 
+ 	if (!sde_crtc) {
+ 		SDE_ERROR("invalid crtc\n");
+@@ -4888,7 +4900,8 @@ static int _sde_crtc_vblank_enable(
+ 			sde_crtc->cached_encoder_mask);
+ 
+ 	if (enable) {
+-		int ret;
++		if (sde_crtc->vblank_pm_held)
++			return 0;
+ 
+ 		ret = pm_runtime_resume_and_get(crtc->dev->dev);
+ 		if (ret < 0) {
+@@ -4902,23 +4915,40 @@ static int _sde_crtc_vblank_enable(
+ 			if (sde_encoder_in_clone_mode(enc))
+ 				continue;
+ 
+-			sde_encoder_register_vblank_callback(enc, sde_crtc_vblank_cb, (void *)crtc);
++			ret = sde_encoder_register_vblank_callback(enc, sde_crtc_vblank_cb, crtc);
++			if (ret)
++				break;
++			acquired |= drm_encoder_mask(enc);
++		}
++		if (ret) {
++			drm_for_each_encoder_mask(enc, crtc->dev, acquired)
++				sde_encoder_register_vblank_callback(enc, NULL, NULL);
++		} else {
++			sde_crtc->vblank_owner_mask = acquired;
++			sde_crtc->vblank_pm_held = true;
+ 		}
+ 		mutex_unlock(&sde_crtc->crtc_lock);
++		if (ret)
++			pm_runtime_put_sync(crtc->dev->dev);
+ 	} else {
++		if (!sde_crtc->vblank_pm_held)
++			return 0;
+ 		mutex_lock(&sde_crtc->crtc_lock);
+-		drm_for_each_encoder_mask(enc, crtc->dev, sde_crtc->cached_encoder_mask) {
+-			if (sde_encoder_in_clone_mode(enc))
+-				continue;
+-
+-			sde_encoder_register_vblank_callback(enc, NULL, NULL);
++		drm_for_each_encoder_mask(enc, crtc->dev, sde_crtc->vblank_owner_mask) {
++			ret = sde_encoder_register_vblank_callback(enc, NULL, NULL);
++			if (ret)
++				break;
++			sde_crtc->vblank_owner_mask &= ~drm_encoder_mask(enc);
+ 		}
+ 		mutex_unlock(&sde_crtc->crtc_lock);
++		if (ret)
++			return ret;
+ 
++		sde_crtc->vblank_pm_held = false;
+ 		pm_runtime_put_sync(crtc->dev->dev);
+ 	}
+ 
+-	return 0;
++	return ret;
+ }
+ 
+ static void _sde_crtc_reserve_resource(struct drm_crtc *crtc, struct drm_connector *conn)
+@@ -6355,7 +6385,7 @@ int sde_crtc_vblank(struct drm_crtc *crtc, bool en)
+ 		SDE_ERROR("%s vblank enable failed: %d\n",
+ 				sde_crtc->name, ret);
+ 
+-	return 0;
++	return ret;
+ }
+ 
+ static u32 sde_crtc_get_vblank_counter(struct drm_crtc *crtc)
+@@ -7734,41 +7764,92 @@ static void _sde_crtc_destroy_debugfs(struct drm_crtc *crtc)
+ }
+ #endif /* CONFIG_DEBUG_FS */
+ 
+-static void vblank_ctrl_worker(struct kthread_work *work)
++/* Called with vblank_ctrl_lock held. A running work item may be requeued. */
++static void vblank_queue_locked(struct sde_crtc *c)
+ {
+-	struct vblank_work *cur_work = container_of(work,
+-					struct vblank_work, work);
+-	struct msm_drm_private *priv = cur_work->priv;
++	struct msm_drm_private *priv = c->base.dev->dev_private;
+ 
+-	sde_crtc_vblank(priv->crtcs[cur_work->crtc_id], cur_work->enable);
+-
+-	kfree(cur_work);
++	kthread_queue_work(&priv->event_thread[c->base.index].worker,
++			&c->vblank_ctrl_work);
+ }
+ 
+-static int vblank_ctrl_queue_work(struct msm_drm_private *priv,
+-					int crtc_id, bool enable)
++static int vblank_request(struct sde_crtc *c, bool enable)
+ {
+-	struct vblank_work *cur_work;
+-	struct drm_crtc *crtc;
+-	struct kthread_worker *worker;
++	unsigned long flags;
++	int rc = 0;
+ 
+-	if (!priv || crtc_id >= priv->num_crtcs)
+-		return -EINVAL;
++	spin_lock_irqsave(&c->vblank_ctrl_lock, flags);
++	if (c->vblank_stopping) {
++		rc = -ENODEV;
++	} else {
++		c->vblank_requested = enable;
++		if (!enable)
++			c->vblank_release_pending = true;
++		c->vblank_retry_pending = false;
++		vblank_queue_locked(c);
++	}
++	spin_unlock_irqrestore(&c->vblank_ctrl_lock, flags);
++	return rc;
++}
+ 
+-	cur_work = kzalloc(sizeof(*cur_work), GFP_ATOMIC);
+-	if (!cur_work)
+-		return -ENOMEM;
++/* No DRM reference or flag is changed here. An active commit only schedules work. */
++static void vblank_retry_on_commit(struct sde_crtc *c)
++{
++	unsigned long flags;
+ 
+-	crtc = priv->crtcs[crtc_id];
++	spin_lock_irqsave(&c->vblank_ctrl_lock, flags);
++	if (!c->vblank_stopping && c->vblank_retry_pending &&
++			time_after_eq(jiffies, c->vblank_retry_after)) {
++		c->vblank_retry_pending = false;
++		vblank_queue_locked(c);
++	}
++	spin_unlock_irqrestore(&c->vblank_ctrl_lock, flags);
++}
+ 
+-	kthread_init_work(&cur_work->work, vblank_ctrl_worker);
+-	cur_work->crtc_id = crtc_id;
+-	cur_work->enable = enable;
+-	cur_work->priv = priv;
+-	worker = &priv->event_thread[crtc_id].worker;
++static void vblank_ctrl_worker(struct kthread_work *work)
++{
++	struct sde_crtc *c = container_of(work, struct sde_crtc, vblank_ctrl_work);
++	unsigned long flags;
++	int attempt, rc;
++	bool release, enable;
+ 
+-	kthread_queue_work(worker, &cur_work->work);
+-	return 0;
++	for (attempt = 0; attempt < 3; attempt++) {
++		spin_lock_irqsave(&c->vblank_ctrl_lock, flags);
++		if (c->vblank_stopping) {
++			spin_unlock_irqrestore(&c->vblank_ctrl_lock, flags);
++			return;
++		}
++		release = c->vblank_release_pending;
++		c->vblank_release_pending = false;
++		enable = c->vblank_requested;
++		spin_unlock_irqrestore(&c->vblank_ctrl_lock, flags);
++
++		/* Preserve a disable edge even when an enable has already followed. */
++		rc = release ? sde_crtc_vblank(&c->base, false) : 0;
++		if (!rc && enable) {
++			spin_lock_irqsave(&c->vblank_ctrl_lock, flags);
++			enable = c->vblank_requested && !c->vblank_release_pending &&
++					!c->vblank_stopping;
++			spin_unlock_irqrestore(&c->vblank_ctrl_lock, flags);
++			if (enable)
++				rc = sde_crtc_vblank(&c->base, true);
++			release = false;
++		}
++		if (!rc)
++			return;
++
++		spin_lock_irqsave(&c->vblank_ctrl_lock, flags);
++		if (release)
++			c->vblank_release_pending = true;
++		if (attempt == 2 && !c->vblank_stopping &&
++				(c->vblank_requested || c->vblank_release_pending)) {
++			c->vblank_retry_after = jiffies + msecs_to_jiffies(100);
++			c->vblank_retry_pending = true;
++		}
++		spin_unlock_irqrestore(&c->vblank_ctrl_lock, flags);
++		if (attempt < 2)
++			usleep_range(1000U << attempt, 1250U << attempt);
++	}
+ }
+ 
+ static int sde_crtc_enable_vblank(struct drm_crtc *crtc)
+@@ -7782,7 +7863,7 @@ static int sde_crtc_enable_vblank(struct drm_crtc *crtc)
+ 		return -ENXIO;
+ 
+ 	DBG("dev=%pK, crtc=%u", dev, pipe);
+-	return vblank_ctrl_queue_work(priv, pipe, true);
++	return vblank_request(to_sde_crtc(crtc), true);
+ }
+ 
+ static void sde_crtc_disable_vblank(struct drm_crtc *crtc)
+@@ -7796,7 +7877,7 @@ static void sde_crtc_disable_vblank(struct drm_crtc *crtc)
+ 		return;
+ 	DBG("dev=%pK, crtc=%u", dev, pipe);
+ 
+-	vblank_ctrl_queue_work(priv, pipe, false);
++	vblank_request(to_sde_crtc(crtc), false);
+ }
+ 
+ static int sde_crtc_late_register(struct drm_crtc *crtc)
+@@ -8132,6 +8213,8 @@ struct drm_crtc *sde_crtc_init(struct drm_device *dev, struct drm_plane *plane)
+ 
+ 	mutex_init(&sde_crtc->crtc_lock);
+ 	spin_lock_init(&sde_crtc->spin_lock);
++	spin_lock_init(&sde_crtc->vblank_ctrl_lock);
++	kthread_init_work(&sde_crtc->vblank_ctrl_work, vblank_ctrl_worker);
+ 	spin_lock_init(&sde_crtc->event_spin_lock);
+ 	atomic_set(&sde_crtc->frame_pending, 0);
+ 
+diff --git a/msm/sde/sde_crtc.h b/msm/sde/sde_crtc.h
+index 8d3e57a..d90d5c9 100644
+--- a/msm/sde/sde_crtc.h
++++ b/msm/sde/sde_crtc.h
+@@ -479,6 +479,16 @@ struct sde_crtc {
+ 
+ 	DECLARE_BITMAP(hwfence_features_mask, HW_FENCE_FEATURES_MAX);
+ 	u32 hwfence_out_fences_skip;
++	/* Protected by vblank_ctrl_lock; hardware operations run on event_thread. */
++	spinlock_t vblank_ctrl_lock;
++	struct kthread_work vblank_ctrl_work;
++	bool vblank_requested;
++	bool vblank_release_pending;
++	bool vblank_stopping;
++	bool vblank_retry_pending;
++	unsigned long vblank_retry_after;
++	u32 vblank_owner_mask;
++	bool vblank_pm_held; /* Serialized by the CRTC vblank worker. */
+ };
+ 
+ enum sde_crtc_dirty_flags {
+diff --git a/msm/sde/sde_encoder.c b/msm/sde/sde_encoder.c
+index 21b70e4..295483d 100644
+--- a/msm/sde/sde_encoder.c
++++ b/msm/sde/sde_encoder.c
+@@ -623,7 +623,7 @@ int sde_encoder_helper_register_irq(struct sde_encoder_phys *phys_enc,
+ 		SDE_ERROR_PHYS(phys_enc,
+ 			"failed to lookup IRQ index for %s type:%d\n",
+ 			irq->name, irq->intr_type);
+-		return -EINVAL;
++		return irq->irq_idx;
+ 	}
+ 
+ 	ret = sde_core_irq_register_callback(phys_enc->sde_kms, irq->irq_idx,
+@@ -682,15 +682,21 @@ int sde_encoder_helper_unregister_irq(struct sde_encoder_phys *phys_enc,
+ 	}
+ 
+ 	ret = sde_core_irq_disable(phys_enc->sde_kms, &irq->irq_idx, 1);
+-	if (ret)
++	if (ret) {
+ 		SDE_EVT32(DRMID(phys_enc->parent), intr_idx, irq->hw_idx,
+ 				irq->irq_idx, ret, SDE_EVTLOG_ERROR);
++		return ret;
++	}
+ 
+ 	ret = sde_core_irq_unregister_callback(phys_enc->sde_kms, irq->irq_idx,
+ 			&irq->cb);
+-	if (ret)
++	if (ret) {
+ 		SDE_EVT32(DRMID(phys_enc->parent), intr_idx, irq->hw_idx,
+ 				irq->irq_idx, ret, SDE_EVTLOG_ERROR);
++		if (sde_core_irq_enable(phys_enc->sde_kms, &irq->irq_idx, 1))
++			SDE_ERROR("IRQ restore failed for idx %d\n", irq->irq_idx);
++		return ret;
++	}
+ 
+ 	SDE_EVT32(DRMID(phys_enc->parent), intr_idx, irq->hw_idx, irq->irq_idx);
+ 	SDE_DEBUG_PHYS(phys_enc, "unregistered %d\n", irq->irq_idx);
+@@ -3840,36 +3846,54 @@ static void sde_encoder_underrun_callback(struct drm_encoder *drm_enc,
+ 	SDE_ATRACE_END("encoder_underrun_callback");
+ }
+ 
+-void sde_encoder_register_vblank_callback(struct drm_encoder *drm_enc,
++int sde_encoder_register_vblank_callback(struct drm_encoder *drm_enc,
+ 		void (*vbl_cb)(void *, ktime_t), void *vbl_data)
+ {
+ 	struct sde_encoder_virt *sde_enc = to_sde_encoder_virt(drm_enc);
+ 	unsigned long lock_flags;
+ 	bool enable;
+-	int i;
++	int i, ret;
+ 
+ 	enable = vbl_cb ? true : false;
+ 
+ 	if (!drm_enc) {
+ 		SDE_ERROR("invalid encoder\n");
+-		return;
++		return -EINVAL;
+ 	}
+ 
+ 	SDE_DEBUG_ENC(sde_enc, "enable:%d\n", enable);
+ 	SDE_EVT32(DRMID(drm_enc), enable);
+ 
++	if (enable == sde_enc->vblank_enabled)
++		goto publish;
++
++	for (i = 0; i < sde_enc->num_phys_encs; i++) {
++		struct sde_encoder_phys *phys = sde_enc->phys_encs[i];
++
++		if (!phys || !phys->ops.control_vblank_irq)
++			continue;
++		ret = phys->ops.control_vblank_irq(phys, enable);
++		if (ret)
++			goto unwind;
++	}
++publish:
+ 	spin_lock_irqsave(&sde_enc->enc_spinlock, lock_flags);
+ 	sde_enc->crtc_vblank_cb = vbl_cb;
+ 	sde_enc->crtc_vblank_cb_data = vbl_data;
+ 	spin_unlock_irqrestore(&sde_enc->enc_spinlock, lock_flags);
+ 
+-	for (i = 0; i < sde_enc->num_phys_encs; i++) {
++	sde_enc->vblank_enabled = enable;
++	return 0;
++
++unwind:
++	while (i--) {
+ 		struct sde_encoder_phys *phys = sde_enc->phys_encs[i];
+ 
+-		if (phys && phys->ops.control_vblank_irq)
+-			phys->ops.control_vblank_irq(phys, enable);
++		if (phys && phys->ops.control_vblank_irq &&
++		    phys->ops.control_vblank_irq(phys, !enable))
++			SDE_ERROR("failed to unwind physical vblank subscription\n");
+ 	}
+-	sde_enc->vblank_enabled = enable;
++	return ret;
+ }
+ 
+ void sde_encoder_register_frame_event_callback(struct drm_encoder *drm_enc,
+diff --git a/msm/sde/sde_encoder.h b/msm/sde/sde_encoder.h
+index 842ce30..5967637 100644
+--- a/msm/sde/sde_encoder.h
++++ b/msm/sde/sde_encoder.h
+@@ -327,7 +327,7 @@ void sde_encoder_early_wakeup(struct drm_encoder *drm_enc);
+  * @cb:		callback pointer, provide NULL to deregister and disable IRQs
+  * @data:	user data provided to callback
+  */
+-void sde_encoder_register_vblank_callback(struct drm_encoder *encoder,
++int sde_encoder_register_vblank_callback(struct drm_encoder *encoder,
+ 		void (*cb)(void *, ktime_t), void *data);
+ 
+ /**
