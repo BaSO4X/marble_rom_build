@@ -240,6 +240,14 @@ curl -s https://api.github.com/repos/BaSO4X/Backup/releases/tags/backup | grep -
 curl -s https://api.github.com/repos/BaSO4X/Backup/releases/tags/12t | grep -o 'https://[^"]*MiuiCamera\.apk' | xargs -I {} aria2c -x16 -s16 -o MiuiCamera.apk {} -d "${GITHUB_WORKSPACE}/images/product/priv-app/MiuiCamera"
 # VkPipelineCache正确生成缓存
 echo "(allow graphicsengine hwservicemanager_prop (file (read getattr map open)))" | sudo tee -a "$GITHUB_WORKSPACE"/images/system_ext/etc/selinux/system_ext_sepolicy.cil
+# 补上 TurboSched 属性读取权限
+se="$GITHUB_WORKSPACE"/images/system_ext/etc/selinux
+for domain in bluetooth mediaprovider mediaserver nfc platform_app platform_app_36 priv_app priv_app_36 radio system_app vendor_qcc_app; do
+    rule="(allow $domain vendor_turbosched_prop (file (getattr open read map)))"
+    sudo grep -Fxq "$rule" "$se/system_ext_sepolicy.cil" || echo "$rule" | sudo tee -a "$se/system_ext_sepolicy.cil" || exit 1
+done
+(set -o pipefail
+sudo cat "$se/system_ext_sepolicy.cil" "$se/mapping/202604.cil" | sha256sum | cut -d' ' -f1 | sudo tee "$se/system_ext_sepolicy_and_mapping.sha256") || exit 1
 # 更换GPU驱动
 echo "开始更换GPU驱动"
 mkdir -p "$GITHUB_WORKSPACE"/images
