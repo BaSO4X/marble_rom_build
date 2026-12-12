@@ -240,6 +240,10 @@ curl -s https://api.github.com/repos/BaSO4X/Backup/releases/tags/backup | grep -
 curl -s https://api.github.com/repos/BaSO4X/Backup/releases/tags/12t | grep -o 'https://[^"]*MiuiCamera\.apk' | xargs -I {} aria2c -x16 -s16 -o MiuiCamera.apk {} -d "${GITHUB_WORKSPACE}/images/product/priv-app/MiuiCamera"
 # VkPipelineCache正确生成缓存
 echo "(allow graphicsengine hwservicemanager_prop (file (read getattr map open)))" | sudo tee -a "$GITHUB_WORKSPACE"/images/system_ext/etc/selinux/system_ext_sepolicy.cil
+if ! sudo python3 "$GITHUB_WORKSPACE"/tools/patch_marble_rom.py "$GITHUB_WORKSPACE"/images; then
+  echo "Failed to patch Marble init.rc and system_ext policy"
+  exit 1
+fi
 # 更换GPU驱动
 echo "开始更换GPU驱动"
 mkdir -p "$GITHUB_WORKSPACE"/images
