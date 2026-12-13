@@ -181,5 +181,3 @@ persist.sys.stability.PtePrereadEnable=false
 ro.vendor.audio.soundtrigger.wakeupword=2
 #智能防窥
 ro.sf.support_privacy_shield=false
-#密码云同步
-persist.vendor.sys.pay.fido2pass=
