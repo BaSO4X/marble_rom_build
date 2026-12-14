@@ -258,8 +258,6 @@ sudo tee -a "$GITHUB_WORKSPACE"/images/config/vendor_fs_config < "$GITHUB_WORKSP
 # 更换 6.6 内核驱动
 echo "开始更换 6.6 内核驱动"
 k66="$GITHUB_WORKSPACE"/files/kernel66
-# 超过 GitHub 单文件限制的 WiFi 驱动
-curl -s https://api.github.com/repos/BaSO4X/Backup/releases/tags/marble66 | grep -o 'https://[^"]*qca_cld3_qca6490\.ko' | xargs -I {} aria2c -x16 -s16 -o qca_cld3_qca6490.ko {} -d "$k66"/vendor_dlkm/lib/modules
 # 删掉底包 5.10 遗留模块
 while IFS=$'\t' read -r del_part del_rel; do
   sudo rm -f "$GITHUB_WORKSPACE/images/$del_part/$del_rel"
