@@ -233,8 +233,8 @@ else
     echo -e "${Yellow}- 跳过: 未找到相关内容${NC}"
 fi
 # 下载大文件
-curl -s https://api.github.com/repos/BaSO4X/Backup/releases/tags/backup | grep -o 'https://[^"]*com\.android\.vndk\.v30\.apex' | xargs -I {} aria2c -x16 -s16 -o com.android.vndk.v30.apex {} -d "${GITHUB_WORKSPACE}/images/system_ext/apex"
-curl -s https://api.github.com/repos/BaSO4X/Backup/releases/tags/12t | grep -o 'https://[^"]*MiuiCamera\.apk' | xargs -I {} aria2c -x16 -s16 -o MiuiCamera.apk {} -d "${GITHUB_WORKSPACE}/images/product/priv-app/MiuiCamera"
+(set -o pipefail; curl -fsSL https://api.github.com/repos/BaSO4X/Backup/releases/tags/backup | grep -o 'https://[^"]*com\.android\.vndk\.v30\.apex' | xargs -r -I {} aria2c -x16 -s16 -o com.android.vndk.v30.apex {} -d "${GITHUB_WORKSPACE}/images/system_ext/apex") || { echo -e "${Red}- com.android.vndk.v30.apex 下载失败，终止构建${NC}"; exit 1; }
+(set -o pipefail; curl -fsSL https://api.github.com/repos/BaSO4X/Backup/releases/tags/12t | grep -o 'https://[^"]*MiuiCamera\.apk' | xargs -r -I {} aria2c -x16 -s16 -o MiuiCamera.apk {} -d "${GITHUB_WORKSPACE}/images/product/priv-app/MiuiCamera") || { echo -e "${Red}- MiuiCamera.apk 下载失败，终止构建${NC}"; exit 1; }
 # VkPipelineCache正确生成缓存
 echo "(allow graphicsengine hwservicemanager_prop (file (read getattr map open)))" | sudo tee -a "$GITHUB_WORKSPACE"/images/system_ext/etc/selinux/system_ext_sepolicy.cil
 # 更换GPU驱动
