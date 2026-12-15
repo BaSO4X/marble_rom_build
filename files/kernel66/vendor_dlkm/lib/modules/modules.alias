@@ -2583,3 +2583,11 @@ alias of:N*T*Cxiaomi,wl2866dC* wl2866d_ldo
 alias pci:v00001912d00000014sv*sd*bc*sc*i* xhci_pci
 alias pci:v00001912d00000015sv*sd*bc*sc*i* xhci_pci
 alias pci:v*d*sv*sd*bc0Csc03i30* xhci_pci
+alias usb:v0403pE510d*dc*dsc*dp*ic*isc*ip*in* ftdi_sio
+alias usb:v046BpFFB0d*dc*dsc*dp*ic02isc06ip00in* cdc_ether
+alias usb:v11CAp0219d*dc*dsc*dp*ic*isc*ip*in* cdc_acm
+alias usb:v1965p0017d*dc*dsc*dp*ic*isc*ip*in* cdc_acm
+alias usb:v1BC7p7020d*dc*dsc*dp*ic*isc*ip*in04* cdc_acm
+alias usb:v1BC7p7021d*dc*dsc*dp*ic*isc*ip*in04* cdc_acm
+alias usb:v1BC7p7028d*dc*dsc*dp*ic*isc*ip*in04* cdc_acm
+alias usb:v1BC7p7029d*dc*dsc*dp*ic*isc*ip*in04* cdc_acm
