@@ -10,7 +10,7 @@ persist.sys.powmillet.enable=true
 persist.sys.brightmillet.enable=true
 persist.sys.millet.handshake=true
 persist.sys.millet.newversion=true
-ro.millet.netlink=30
+ro.millet.netlink=31
 
 #aptx
 persist.vendor.qcom.bluetooth.aptxadaptiver2_2_support=true

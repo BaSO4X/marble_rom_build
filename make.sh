@@ -226,6 +226,12 @@ mkdir -p "$GITHUB_WORKSPACE"/images
 \cp -rf "$GITHUB_WORKSPACE"/files/common/* "$GITHUB_WORKSPACE"/images/
 echo "处理build.prop"
 cat "$GITHUB_WORKSPACE"/files/build.prop >> "$GITHUB_WORKSPACE"/images/mi_ext/etc/build.prop
+# 保留 MGLRU，避免 perfservice 重复启用 ZRAM
+sudo sed -Ei '/^on property:persist\.sys\.stability\.SmartCacheEnable=true\s*$/,/^[^[:space:]#]/ { \@^\s*write\s+/sys/kernel/mm/lru_gen/enabled\s+0\s*$@d; }' "$GITHUB_WORKSPACE/images/system/system/etc/init/hw/init.rc" || exit 1
+perf_rc="$GITHUB_WORKSPACE/images/system_ext/etc/init/perfservice.rc"
+if [ -f "$perf_rc" ]; then
+    sudo sed -Ei '/^on property:ro\.vendor\.qti\.per_boot_created=1\s*$/,/^[^[:space:]#]/ { \@^\s*swapon_all\s+/vendor/etc/fstab\.default\s*$@d; }' "$perf_rc" || exit 1
+fi
 #关闭AI键快捷方式
 echo -e "${Red}- 开始关闭AI键快捷方式${NC}"
 device_features_xml="$GITHUB_WORKSPACE"/images/mi_ext/product/etc/cust_features/device_features.xml
