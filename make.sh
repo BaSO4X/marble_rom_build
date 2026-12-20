@@ -225,10 +225,7 @@ echo "正在复制文件..."
 mkdir -p "$GITHUB_WORKSPACE"/images
 \cp -rf "$GITHUB_WORKSPACE"/files/common/* "$GITHUB_WORKSPACE"/images/
 echo "处理build.prop"
-# Millet 用 31，30 留给 WLAN，避免重复写入只读属性
-sudo sed -i '/^ro\.millet\.netlink=/d' "$mi_ext_build_prop" || exit 1
-sudo sed -i 's/^ro\.millet\.netlink=30$/ro.millet.netlink=31/' "$GITHUB_WORKSPACE/images/product/etc/build.prop" || exit 1
-cat "$GITHUB_WORKSPACE"/files/build.prop >> "$mi_ext_build_prop" || exit 1
+cat "$GITHUB_WORKSPACE"/files/build.prop >> "$GITHUB_WORKSPACE"/images/mi_ext/etc/build.prop
 #关闭AI键快捷方式
 echo -e "${Red}- 开始关闭AI键快捷方式${NC}"
 device_features_xml="$GITHUB_WORKSPACE"/images/mi_ext/product/etc/cust_features/device_features.xml
@@ -384,37 +381,6 @@ if [ -f /sys/class/kgsl/kgsl-3d0/preemption ]; then
 fi
 EOF
 fi
-# 6.6 保留内核默认的 MGLRU，跳过已初始化的 zram0
-(
-  set -e
-  cd "$GITHUB_WORKSPACE/images"
-  sudo sed -zi 's|on property:persist\.sys\.stability\.SmartCacheEnable=true\n    write /sys/kernel/mm/lru_gen/enabled 0\n# END Kernel_SmartCache|# END Kernel_SmartCache|' system/system/etc/init/hw/init.rc
-  for script in vendor/bin/init.{kernel,qcom}.post_boot.sh; do
-    sudo grep -qFx 'function configure_zram_parameters() {' "$script" || exit 1
-    sudo grep -qF 'local marble_size' "$script" && continue
-    sudo sed -i '/^function configure_zram_parameters() {$/,/^}$/ {
-      /^function /a\    local marble_size\n    read -r marble_size < /sys/block/zram0/disksize || return 0\n    [ "$marble_size" = 0 ] || return 0
-      \@> /sys/block/zram0/disksize$@s/$/ || return 1/
-      \@mkswap /dev/block/zram0$@s/$/ || return 1/
-    }' "$script"
-    sudo grep -qF '> /sys/block/zram0/disksize || return 1' "$script"
-    sudo grep -qF 'mkswap /dev/block/zram0 || return 1' "$script"
-  done
-  if [[ ! -e vendor/etc/fstab.default && ! -L vendor/etc/fstab.default ]]; then
-    sudo sed -zi 's|on property:ro\.vendor\.qti\.per_boot_created=1\n    # Run swapon command to enable zram\n    swapon_all /vendor/etc/fstab\.default\n||' system_ext/etc/init/perfservice.rc
-  fi
-
-  # 适配 5.10 遗留的调度节点和内存分组
-  sudo sed -Ei 's@^(echo .* > ([^ ]+/(nr_prev_assist_thresh|powerkey_input_boost_freq|powerkey_input_boost_ms|splh_log_level)))$@if [ -w \2 ]; then\n    \1\nfi@' vendor/bin/init.kernel.post_boot-cape.sh
-  for mod in migt metis; do
-    [[ -e vendor_dlkm/lib/modules/$mod.ko ]] && continue
-    sudo sed -Ei "\@^    (chmod|chown|restorecon) ([^ ]+ )*(/dev/$mod|/sys/module/$mod/parameters(/[[:alnum:]_]+)?)\$@d" vendor/etc/init/hw/init.target.rc
-  done
-  sudo sed -Ei '\@^    (mkdir|write|chown|chmod) ([^ ]+ )*/sys/fs/cgroup/memory/bg(/(memory.swappiness|memory.move_charge_at_immigrate|tasks))?( |$)@d' vendor/etc/init/hw/init.{qcom,qti.kernel}.rc
-  sudo sed -i 's|writepid /dev/cpuset/foreground/tasks /dev/stune/foreground/tasks$|writepid /dev/cpuset/foreground/tasks|' vendor/etc/init/{android.hardware.audio.service_64,vendor.qti.hardware.AGMIPC@1.0-service}.rc
-  sudo sed -i 's|/top-ten/qouyin-lite/|/top-ten/douyin-lite/|g' vendor/etc/init/vendor.xiaomi.hardware.mimd@1.0-service.rc
-)
-[ $? -eq 0 ] || exit 1
 End_Time 功能修复
 ### 功能修复结束
 
