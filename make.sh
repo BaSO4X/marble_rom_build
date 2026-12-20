@@ -248,6 +248,7 @@ for domain in bluetooth mediaprovider mediaserver nfc platform_app platform_app_
 done
 (set -o pipefail
 sudo cat "$se/system_ext_sepolicy.cil" "$se/mapping/202604.cil" | sha256sum | cut -d' ' -f1 | sudo tee "$se/system_ext_sepolicy_and_mapping.sha256") || exit 1
+sudo python3 "$GITHUB_WORKSPACE"/tools/marble66/R01.py "$GITHUB_WORKSPACE"/images marble-165 || exit 1
 # 更换GPU驱动
 echo "开始更换GPU驱动"
 mkdir -p "$GITHUB_WORKSPACE"/images
@@ -268,6 +269,7 @@ done < "$k66"/delete-manifest.txt
 # 底包把 226 个模块标成 system_file，6.6 要求全部是 vendor_file
 sudo tee -a "$GITHUB_WORKSPACE"/images/config/vendor_dlkm_file_contexts < "$GITHUB_WORKSPACE"/files/vendor_dlkm_file_contexts >/dev/null
 echo -e "${Green}- 6.6 内核驱动替换完成"
+sudo python3 "$GITHUB_WORKSPACE"/tools/marble66/R08.py "$GITHUB_WORKSPACE"/images marble-165 || exit 1
 # 将底包的 legacy Consumer IR 模块接入 Android 17 AIDL framework
 echo -e "${Red}- 添加 Consumer IR AIDL 适配服务"
 consumer_ir_dir="$GITHUB_WORKSPACE"/tools/consumer_ir_aidl
@@ -381,6 +383,8 @@ if [ -f /sys/class/kgsl/kgsl-3d0/preemption ]; then
 fi
 EOF
 fi
+sudo python3 "$GITHUB_WORKSPACE"/tools/marble66/R02.py "$GITHUB_WORKSPACE"/images marble-165 || exit 1
+sudo python3 "$GITHUB_WORKSPACE"/tools/marble66/R09.py "$GITHUB_WORKSPACE"/images marble-165 || exit 1
 End_Time 功能修复
 ### 功能修复结束
 
