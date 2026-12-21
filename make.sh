@@ -227,6 +227,18 @@ echo "当前机型为 $model"
 echo "正在复制文件..."
 mkdir -p "$GITHUB_WORKSPACE"/images
 \cp -rf "$GITHUB_WORKSPACE"/files/common/* "$GITHUB_WORKSPACE"/images/
+#按 files/deleted_build.prop 名单删除 mi_ext 中的 prop
+echo "处理deleted_build.prop"
+if [ -f "$GITHUB_WORKSPACE"/files/deleted_build.prop ]; then
+  while IFS='=' read -r del_key _; do
+    [ -z "$del_key" ] && continue
+    case "$del_key" in \#*) continue ;; esac
+    if grep -q "^${del_key}=" "$GITHUB_WORKSPACE"/images/mi_ext/etc/build.prop; then
+      sed -i "/^${del_key}=/d" "$GITHUB_WORKSPACE"/images/mi_ext/etc/build.prop
+      echo "  删除 $del_key"
+    fi
+  done < "$GITHUB_WORKSPACE"/files/deleted_build.prop
+fi
 echo "处理build.prop"
 cat "$GITHUB_WORKSPACE"/files/build.prop >> "$GITHUB_WORKSPACE"/images/mi_ext/etc/build.prop
 # 保留 MGLRU，避免 perfservice 重复启用 ZRAM
