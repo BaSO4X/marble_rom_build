@@ -136,7 +136,7 @@ for i in system_ext vendor mi_ext system product odm vendor_dlkm; do
   rm -rf "$GITHUB_WORKSPACE"/Extra_dir/$i.img
 done
 echo -e "${Red}- 下载recovery.img"
-curl -s https://api.github.com/repos/AMD178B/skyward/releases/latest | grep -o 'https://[^"]*\.img' | xargs -I {} aria2c -x16 -s16 -o recovery.img {} -d "${GITHUB_WORKSPACE}/firmware/images"
+(set -o pipefail; curl -fsSL https://api.github.com/repos/AMD178B/skyward/releases/latest | grep -o 'https://[^"]*\.img' | xargs -r -I {} aria2c -x16 -s16 -o recovery.img {} -d "${GITHUB_WORKSPACE}/firmware/images") || { echo -e "${Red}- recovery.img 下载失败，终止构建${NC}"; exit 1; }
 # 去除 AVB2.0 校验
 echo -e "${Red}- 去除 AVB2.0 校验"
 "$GITHUB_WORKSPACE"/tools/vbmeta-disable-verification "$GITHUB_WORKSPACE"/firmware/images/vbmeta.img
