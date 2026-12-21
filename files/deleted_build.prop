@@ -1,0 +1,8 @@
+ro.hardware.fp.fod=true
+ro.hardware.fp.fod.c=true
+ro.hardware.fp.fod.touch.ctl.version=2.0
+ro.hardware.fp.tddi=true
+persist.vendor.sys.fp.fod.location.X_Y=486,1741
+persist.vendor.sys.fp.fod.size.width_height=149,149
+persist.vendor.sys.fp.fod.us.target=477,1725,643,1907
+persist.vendor.sys.fp.fod.slide=true
