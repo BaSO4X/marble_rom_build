@@ -120,7 +120,7 @@ python3 "$script_dir/patch_le_playback.py" scenario \
 # bt_firmware is a separate read-only FAT partition, not part of vendor.img.
 # Patch the packaged image, preserving every byte except the two ISO counts.
 python3 "$script_dir/patch_le_playback.py" firmware "$seven_zip" \
-  "$device_root/firmware-update/bluetooth.img" \
+  "$device_root/../firmware/images/bluetooth.img" \
   "$profile_root/firmware-update/bluetooth.img"
 
 LE_MIC_PAIR=1 bash "$bridge_dir/lhdcv5_patch/build.sh" \

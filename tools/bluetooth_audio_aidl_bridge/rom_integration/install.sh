@@ -75,7 +75,7 @@ install -D -m 0644 \
   "$profile_root/system/etc/bluetooth/le_audio/audio_set_scenarios.marble.json" \
   "$system_root/etc/bluetooth/le_audio/audio_set_scenarios.marble.json"
 install -D -m 0644 "$profile_root/firmware-update/bluetooth.img" \
-  "$device_root/firmware-update/bluetooth.img"
+  "$device_root/../firmware/images/bluetooth.img"
 
 python3 "$script_dir/patch_vendor_sepolicy.py" \
   "$vendor_root/etc/selinux/vendor_sepolicy.cil" \
