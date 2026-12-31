@@ -1,0 +1,10 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+package vendor.marble.bluetooth.audio@1.0;
+
+import android.hardware.bluetooth.audio@2.0::IBluetoothAudioPort;
+
+// Optional per-session callback. No service, socket, or session lookup table.
+// Stock HIDL ports remain usable; castFrom negotiates this capability.
+interface ICaptureAudioPort extends IBluetoothAudioPort {
+    updateCaptureMetadata(vec<CaptureTrack> tracks) generates (bool accepted);
+};

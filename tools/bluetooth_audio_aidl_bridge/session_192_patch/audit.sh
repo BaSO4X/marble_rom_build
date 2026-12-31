@@ -116,6 +116,15 @@ for source in BluetoothAudioSupportedCodecsDB.cpp \
     exit 1
   fi
 done
+for rate in RATE_8000 RATE_32000; do
+  if [[ $(grep -c "$rate" "$baseline_source/BluetoothAudioSupportedCodecsDB.cpp") -ne 0 ||
+        $(grep -c "$rate" "$pcm192_source/BluetoothAudioSupportedCodecsDB.cpp") -ne 0 ||
+        $(grep -c "$rate" "$baseline_source/BluetoothAudioSupportedCodecsDB_2_1.cpp") -ne 0 ||
+        $(grep -c "$rate" "$pcm192_source/BluetoothAudioSupportedCodecsDB_2_1.cpp") -ne 2 ]]; then
+    printf 'Unexpected LE Audio %s source delta\n' "$rate" >&2
+    exit 1
+  fi
+done
 while IFS= read -r -d '' source; do
   relative=${source#"$baseline_source/"}
   case "$relative" in

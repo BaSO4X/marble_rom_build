@@ -12,7 +12,7 @@ script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 absolute_companion=/system/lib64/liblhdcv5_native_patch.so
 
 for command_name in "$readelf_bin" "$objcopy_bin" "$objdump_bin" awk cmp dd \
-    grep head mktemp od python3 sed sha256sum sort tail tr wc; do
+    grep head mktemp od python3 sed sha256sum sort strings tail tr wc; do
   if ! command -v "$command_name" >/dev/null 2>&1; then
     echo "missing audit command: $command_name" >&2
     exit 1
@@ -127,10 +127,47 @@ cmp "$work_dir/allowed-needed" "$work_dir/companion-needed"
 dynamic_values "$companion" | grep -q 'Library soname: \[liblhdcv5_native_patch.so\]'
 dynamic_values "$companion" | grep -q 'BIND_NOW'
 dynamic_values "$companion" | grep -q 'INIT_ARRAY'
+if "$readelf_bin" -Ws "$companion" | grep -Eq 'UND.*lhdcv5_enc_ffi_'; then
+  echo "companion has unresolved LHDCv5 core symbols" >&2
+  exit 1
+fi
+# Each hook records its identifier in lhdc.hooks, so this check survives any
+# rewording of the log messages.
+"$readelf_bin" -p lhdc.hooks "$companion" >"$work_dir/companion-hooks" 2>/dev/null || true
+require_hook() {
+  printf '%s\n' "$profile" | grep -q "^$1=" || return 0
+  if ! grep -qw -- "$2" "$work_dir/companion-hooks"; then
+    echo "profile declares $1 but the companion has no $2 hook" >&2
+    exit 1
+  fi
+}
+require_hook le_audio_encoder_hook_va le_audio_interval
+require_hook iso_credit_hook_va iso_credit
+require_hook iso_credit_complete_hook_va iso_settlement
+require_hook le_pcm_site0_va le_pcm
+require_hook le_gatt_hold_site le_gatt_hold
+if [ "${LE_MIC_PAIR:-0}" = 1 ]; then
+  read_profile le_mic_site
+  require_hook le_mic_site le_mic_pair
+fi
+
+# A new unresolved import means the companion grew a dependency the ROM may
+# not satisfy at the point the Bluetooth process loads it.
+"$readelf_bin" --dyn-syms -W "$companion" | awk '$7=="UND" && $8!="" {print $8}' |
+  sed 's/@.*//' | sort -u >"$work_dir/companion-undefined"
+awk '!/^#/ { sub(/\r$/, ""); print }' "$script_dir/audit-allowed-imports.txt" >"$work_dir/allowed-imports"
+if grep -qvxF -f "$work_dir/allowed-imports" "$work_dir/companion-undefined"; then
+  echo "companion imports symbols outside the audited set:" >&2
+  grep -vxF -f "$work_dir/allowed-imports" "$work_dir/companion-undefined" >&2
+  exit 1
+fi
+
 if dynamic_values "$companion" | grep -Eq 'RPATH|RUNPATH'; then
   echo "companion unexpectedly contains RPATH/RUNPATH" >&2
   exit 1
 fi
+
+
 
 echo "LHDCv5 ELF audit passed"
 sha256sum "$original" "$patched" "$companion"

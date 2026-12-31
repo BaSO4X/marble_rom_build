@@ -3,7 +3,7 @@ set -euo pipefail
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 repo_root=$(cd -- "$script_dir/../../.." && pwd)
-usage='Usage: build.sh baseline|stale-port ANDROID_NDK VNDK32_ROOT PLATFORM_LIBCXX_ROOT AOSP_SYSTEM_BT_ROOT AOSP_HARDWARE_INTERFACES_ROOT GENERATED_2_1_HEADERS LIBHARDWARE_ROOT SYSTEM_MEDIA_ROOT DEVICE_LIBRARY_DIR OUTPUT_LIBRARY'
+usage='Usage: build.sh baseline|stale-port|capture ANDROID_NDK VNDK32_ROOT PLATFORM_LIBCXX_ROOT AOSP_SYSTEM_BT_ROOT AOSP_HARDWARE_INTERFACES_ROOT GENERATED_2_1_HEADERS LIBHARDWARE_ROOT SYSTEM_MEDIA_ROOT DEVICE_LIBRARY_DIR OUTPUT_LIBRARY'
 mode=${1:?$usage}
 android_ndk=${2:?$usage}
 vndk_root=${3:?$usage}
@@ -16,7 +16,7 @@ system_media_root=${9:?$usage}
 device_library_dir=${10:?$usage}
 output_library=${11:?$usage}
 
-if [[ "$mode" != baseline && "$mode" != stale-port ]]; then
+if [[ "$mode" != baseline && "$mode" != stale-port && "$mode" != capture ]]; then
   printf 'Unknown build mode: %s\n' "$mode" >&2
   exit 1
 fi
@@ -85,7 +85,7 @@ fi
 
 mkdir -p -- "$(dirname -- "$output_library")" "$source_dir" "$object_dir"
 cp -a "$aosp_audio_hal/." "$source_dir/"
-if [[ "$mode" == stale-port ]]; then
+if [[ "$mode" == stale-port || "$mode" == capture ]]; then
   python3 - "$source_dir/device_port_proxy.cc" <<'PY'
 from pathlib import Path
 import sys
@@ -116,6 +116,11 @@ path.write_text(source.replace(old, new))
 PY
 fi
 
+capture_root="$repo_root/tools/bluetooth_audio_aidl_bridge/capture_metadata"
+if [[ "$mode" == capture ]]; then
+  python3 "$capture_root/patch_sources.py" audio "$source_dir"
+fi
+
 sources=(
   "$source_dir/audio_bluetooth_hw.cc"
   "$source_dir/stream_apis.cc"
@@ -123,6 +128,8 @@ sources=(
   "$source_dir/utils.cc"
 )
 includes=(
+  -I"$capture_root"
+  -I"$capture_root/generated"
   -I"$source_dir"
   -I"$aosp_session"
   -I"$generated_2_1_headers"

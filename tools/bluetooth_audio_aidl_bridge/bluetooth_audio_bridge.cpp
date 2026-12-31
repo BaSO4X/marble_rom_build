@@ -8,6 +8,8 @@
 
 #define LOG_TAG "bt-audio-aidl-bridge"
 
+#include <aidl/android/hardware/audio/common/RecordTrackMetadata.h>
+#include <aidl/android/hardware/audio/common/SinkMetadata.h>
 #include <aidl/android/hardware/bluetooth/audio/AacCapabilities.h>
 #include <aidl/android/hardware/bluetooth/audio/AacConfiguration.h>
 #include <aidl/android/hardware/bluetooth/audio/AudioCapabilities.h>
@@ -25,11 +27,16 @@
 #include <android/hardware/bluetooth/audio/2.0/IBluetoothAudioPort.h>
 #include <android/hardware/bluetooth/audio/2.0/IBluetoothAudioProvider.h>
 #include <android/hardware/bluetooth/audio/2.0/IBluetoothAudioProvidersFactory.h>
+#include <android/hardware/bluetooth/audio/2.1/IBluetoothAudioProvider.h>
+#include <android/hardware/bluetooth/audio/2.1/IBluetoothAudioProvidersFactory.h>
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <fmq/AidlMessageQueue.h>
 #include <hidl/HidlTransportSupport.h>
 #include <vendor/qti/hardware/bluetooth_audio/2.1/IBluetoothAudioPort.h>
+#include <vendor/marble/bluetooth/audio/1.0/ICaptureAudioPort.h>
+#include "capture_metadata/aidl_capture_metadata.h"
+#include "capture_metadata/le_audio_control.h"
 #include <vendor/qti/hardware/bluetooth_audio/2.1/IBluetoothAudioProvider.h>
 #include <vendor/qti/hardware/bluetooth_audio/2.1/IBluetoothAudioProvidersFactory.h>
 
@@ -53,7 +60,10 @@ namespace {
 
 namespace Aidl = ::aidl::android::hardware::bluetooth::audio;
 namespace Aosp20 = ::android::hardware::bluetooth::audio::V2_0;
+namespace Aosp21 = ::android::hardware::bluetooth::audio::V2_1;
 namespace AudioCommon50 = ::android::hardware::audio::common::V5_0;
+namespace AudioCommonAidl = ::aidl::android::hardware::audio::common;
+namespace AudioTypes = ::aidl::android::media::audio::common;
 namespace Qti20 = ::vendor::qti::hardware::bluetooth_audio::V2_0;
 namespace Qti21 = ::vendor::qti::hardware::bluetooth_audio::V2_1;
 
@@ -70,6 +80,10 @@ constexpr auto kA2dpSoftwareSession =
         Aidl::SessionType::A2DP_SOFTWARE_ENCODING_DATAPATH;
 constexpr auto kHearingAidSoftwareSession =
         Aidl::SessionType::HEARING_AID_SOFTWARE_ENCODING_DATAPATH;
+constexpr auto kLeAudioSoftwareEncodingSession =
+        Aidl::SessionType::LE_AUDIO_SOFTWARE_ENCODING_DATAPATH;
+constexpr auto kLeAudioSoftwareDecodingSession =
+        Aidl::SessionType::LE_AUDIO_SOFTWARE_DECODING_DATAPATH;
 constexpr auto kQtiA2dpOffloadSession =
         Qti20::SessionType::A2DP_HARDWARE_OFFLOAD_DATAPATH;
 constexpr auto kQtiA2dpSoftwareSession =
@@ -77,10 +91,28 @@ constexpr auto kQtiA2dpSoftwareSession =
 constexpr auto kQtiHearingAidSoftwareSession =
         Qti20::SessionType::HEARING_AID_SOFTWARE_ENCODING_DATAPATH;
 constexpr uint32_t kMaxEncodedAudioBitrate = 0x00ffffff;
+constexpr uint32_t kDefaultLeAudioDataIntervalUs = 10000;
 
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 #define LOGW(...) __android_log_print(ANDROID_LOG_WARN, LOG_TAG, __VA_ARGS__)
+
+void logCaptureMetadataRejection(
+        const ::marble::capture::CaptureMetadataDiagnostic& diagnostic) {
+    if (!diagnostic.has_track) {
+        LOGW("Real capture metadata rejected: reason=%s track_index=%d "
+             "source=<unavailable> gain=<unavailable> "
+             "destinationDevice=<unavailable> address_length=<unavailable>",
+             diagnostic.reason, diagnostic.track_index);
+        return;
+    }
+    LOGW("Real capture metadata rejected: reason=%s track_index=%d source=%d "
+         "gain=%g destinationDevice=0x%08x address_length=%zu",
+         diagnostic.reason, diagnostic.track_index, diagnostic.source,
+         static_cast<double>(diagnostic.gain),
+         static_cast<unsigned int>(diagnostic.destination_device),
+         diagnostic.address_length);
+}
 
 template <typename Enum>
 constexpr auto enumValue(Enum value) {
@@ -108,6 +140,14 @@ void appendSampleRates(Qti20::SampleRate mask, std::vector<int32_t>* output) {
     appendFlag(mask, Qti20::SampleRate::RATE_48000, 48000, output);
 }
 
+// 88.2/96 kHz are single, non-overlapping bits; LDAC needs them.
+void appendHiResSampleRates(Qti20::SampleRate mask,
+                            std::vector<int32_t>* output) {
+    appendSampleRates(mask, output);
+    appendFlag(mask, Qti20::SampleRate::RATE_88200, 88200, output);
+    appendFlag(mask, Qti20::SampleRate::RATE_96000, 96000, output);
+}
+
 void appendBitsPerSample(Qti20::BitsPerSample mask,
                          std::vector<uint8_t>* output) {
     appendFlag(mask, Qti20::BitsPerSample::BITS_16, uint8_t{16}, output);
@@ -131,6 +171,23 @@ bool convertPcmCapabilities(const Qti20::PcmParameters& input,
             !output->bitsPerSample.empty();
 }
 
+bool appendPcmFormats(Aosp20::ChannelMode channel_mode,
+                      Aosp20::BitsPerSample bits_per_sample,
+                      Aidl::PcmCapabilities* output) {
+    appendFlag(channel_mode, Aosp20::ChannelMode::MONO,
+               Aidl::ChannelMode::MONO, &output->channelMode);
+    appendFlag(channel_mode, Aosp20::ChannelMode::STEREO,
+               Aidl::ChannelMode::STEREO, &output->channelMode);
+    appendFlag(bits_per_sample, Aosp20::BitsPerSample::BITS_16,
+               uint8_t{16}, &output->bitsPerSample);
+    appendFlag(bits_per_sample, Aosp20::BitsPerSample::BITS_24,
+               uint8_t{24}, &output->bitsPerSample);
+    appendFlag(bits_per_sample, Aosp20::BitsPerSample::BITS_32,
+               uint8_t{32}, &output->bitsPerSample);
+    return !output->sampleRateHz.empty() && !output->channelMode.empty() &&
+            !output->bitsPerSample.empty();
+}
+
 bool convertStandardPcmCapabilities(const Aosp20::PcmParameters& input,
                                     Aidl::PcmCapabilities* output) {
     appendFlag(input.sampleRate, Aosp20::SampleRate::RATE_16000, 16000,
@@ -149,22 +206,31 @@ bool convertStandardPcmCapabilities(const Aosp20::PcmParameters& input,
                &output->sampleRateHz);
     appendFlag(input.sampleRate, Aosp20::SampleRate::RATE_192000, 192000,
                &output->sampleRateHz);
-    appendFlag(input.channelMode, Aosp20::ChannelMode::MONO,
-               Aidl::ChannelMode::MONO, &output->channelMode);
-    appendFlag(input.channelMode, Aosp20::ChannelMode::STEREO,
-               Aidl::ChannelMode::STEREO, &output->channelMode);
-    appendFlag(input.bitsPerSample, Aosp20::BitsPerSample::BITS_16,
-               uint8_t{16}, &output->bitsPerSample);
-    appendFlag(input.bitsPerSample, Aosp20::BitsPerSample::BITS_24,
-               uint8_t{24}, &output->bitsPerSample);
-    appendFlag(input.bitsPerSample, Aosp20::BitsPerSample::BITS_32,
-               uint8_t{32}, &output->bitsPerSample);
     // HIDL 2.0 does not expose a PCM interval.  The bridge accepts every
     // positive interval at startSession; advertise the periods used by A2DP
     // and Hearing Aid clients so the AIDL stack can select a configuration.
     output->dataIntervalUs = {10000, 20000};
-    return !output->sampleRateHz.empty() && !output->channelMode.empty() &&
-            !output->bitsPerSample.empty();
+    return appendPcmFormats(input.channelMode, input.bitsPerSample, output);
+}
+
+bool convertLeAudioPcmCapabilities(const Aosp21::PcmParameters& input,
+                                   Aidl::PcmCapabilities* output) {
+    // Only the rates the 2.1 LE Audio provider sizes its FMQ for.
+    appendFlag(input.sampleRate, Aosp21::SampleRate::RATE_8000, 8000,
+               &output->sampleRateHz);
+    appendFlag(input.sampleRate, Aosp21::SampleRate::RATE_16000, 16000,
+               &output->sampleRateHz);
+    appendFlag(input.sampleRate, Aosp21::SampleRate::RATE_24000, 24000,
+               &output->sampleRateHz);
+    appendFlag(input.sampleRate, Aosp21::SampleRate::RATE_32000, 32000,
+               &output->sampleRateHz);
+    appendFlag(input.sampleRate, Aosp21::SampleRate::RATE_44100, 44100,
+               &output->sampleRateHz);
+    appendFlag(input.sampleRate, Aosp21::SampleRate::RATE_48000, 48000,
+               &output->sampleRateHz);
+    // LC3 frame durations.
+    output->dataIntervalUs = {7500, 10000};
+    return appendPcmFormats(input.channelMode, input.bitsPerSample, output);
 }
 
 bool convertSbcCapabilities(const Qti20::SbcParameters& input,
@@ -226,6 +292,38 @@ bool convertAacCapabilities(const Qti20::AacParameters& input,
            !output->channelMode.empty() && !output->bitsPerSample.empty();
 }
 
+// Shared by aptX and aptX HD, which differ only in the codec type.
+bool convertAptxCapabilities(const Qti20::AptxParameters& input,
+                             Aidl::AptxCapabilities* output) {
+    appendSampleRates(input.sampleRate, &output->sampleRateHz);
+    appendFlag(input.channelMode, Qti20::ChannelMode::MONO,
+               Aidl::ChannelMode::MONO, &output->channelMode);
+    appendFlag(input.channelMode, Qti20::ChannelMode::STEREO,
+               Aidl::ChannelMode::STEREO, &output->channelMode);
+    appendBitsPerSample(input.bitsPerSample, &output->bitsPerSample);
+    return !output->sampleRateHz.empty() && !output->channelMode.empty() &&
+           !output->bitsPerSample.empty();
+}
+
+bool convertLdacCapabilities(const Qti20::LdacParameters& input,
+                             Aidl::LdacCapabilities* output) {
+    appendHiResSampleRates(input.sampleRate, &output->sampleRateHz);
+    appendFlag(input.channelMode, Qti20::LdacChannelMode::STEREO,
+               Aidl::LdacChannelMode::STEREO, &output->channelMode);
+    appendFlag(input.channelMode, Qti20::LdacChannelMode::DUAL,
+               Aidl::LdacChannelMode::DUAL, &output->channelMode);
+    appendFlag(input.channelMode, Qti20::LdacChannelMode::MONO,
+               Aidl::LdacChannelMode::MONO, &output->channelMode);
+    // QTI leaves qualityIndex empty in capabilities: every quality is supported.
+    output->qualityIndex = {Aidl::LdacQualityIndex::HIGH,
+                            Aidl::LdacQualityIndex::MID,
+                            Aidl::LdacQualityIndex::LOW,
+                            Aidl::LdacQualityIndex::ABR};
+    appendBitsPerSample(input.bitsPerSample, &output->bitsPerSample);
+    return !output->sampleRateHz.empty() && !output->channelMode.empty() &&
+           !output->bitsPerSample.empty();
+}
+
 std::optional<Aidl::AudioCapabilities> convertCapabilities(
         const Qti21::AudioCapabilities& input) {
     const auto& codec = input.codecCapabilities;
@@ -256,6 +354,35 @@ std::optional<Aidl::AudioCapabilities> convertCapabilities(
                     Aidl::CodecCapabilities::Capabilities::make<
                             Aidl::CodecCapabilities::Capabilities::
                                     aacCapabilities>(std::move(capabilities));
+            break;
+        }
+        case Qti21::CodecType::APTX:
+        case Qti21::CodecType::APTX_HD: {
+            Aidl::AptxCapabilities capabilities;
+            if (!convertAptxCapabilities(codec.capabilities.aptxCapabilities,
+                                         &capabilities)) {
+                return std::nullopt;
+            }
+            output.codecType = codec.codecType == Qti21::CodecType::APTX
+                    ? Aidl::CodecType::APTX
+                    : Aidl::CodecType::APTX_HD;
+            output.capabilities =
+                    Aidl::CodecCapabilities::Capabilities::make<
+                            Aidl::CodecCapabilities::Capabilities::
+                                    aptxCapabilities>(std::move(capabilities));
+            break;
+        }
+        case Qti21::CodecType::LDAC: {
+            Aidl::LdacCapabilities capabilities;
+            if (!convertLdacCapabilities(codec.capabilities.ldacCapabilities,
+                                         &capabilities)) {
+                return std::nullopt;
+            }
+            output.codecType = Aidl::CodecType::LDAC;
+            output.capabilities =
+                    Aidl::CodecCapabilities::Capabilities::make<
+                            Aidl::CodecCapabilities::Capabilities::
+                                    ldacCapabilities>(std::move(capabilities));
             break;
         }
         default:
@@ -317,6 +444,85 @@ bool convertPcmConfiguration(const Aidl::AudioConfiguration& input,
     return true;
 }
 
+bool convertPcmFormat(const Aidl::PcmConfiguration& pcm,
+                      Aosp20::ChannelMode* channel_mode,
+                      Aosp20::BitsPerSample* bits_per_sample) {
+    switch (pcm.channelMode) {
+        case Aidl::ChannelMode::MONO:
+            *channel_mode = Aosp20::ChannelMode::MONO;
+            break;
+        case Aidl::ChannelMode::STEREO:
+            *channel_mode = Aosp20::ChannelMode::STEREO;
+            break;
+        default:
+            return false;
+    }
+    switch (pcm.bitsPerSample) {
+        case 16:
+            *bits_per_sample = Aosp20::BitsPerSample::BITS_16;
+            break;
+        case 24:
+            *bits_per_sample = Aosp20::BitsPerSample::BITS_24;
+            break;
+        case 32:
+            *bits_per_sample = Aosp20::BitsPerSample::BITS_32;
+            break;
+        default:
+            return false;
+    }
+    return true;
+}
+
+bool convertLeAudioPcmConfiguration(
+        const Aidl::AudioConfiguration& input,
+        Aosp21::AudioConfiguration* output,
+        Aidl::PcmConfiguration* aidl_pcm) {
+    if (input.getTag() != Aidl::AudioConfiguration::pcmConfig) {
+        return false;
+    }
+    const auto& pcm = input.get<Aidl::AudioConfiguration::pcmConfig>();
+    if (pcm.dataIntervalUs < 0) {
+        return false;
+    }
+
+    Aosp21::PcmParameters converted{};
+    switch (pcm.sampleRateHz) {
+        case 8000:
+            converted.sampleRate = Aosp21::SampleRate::RATE_8000;
+            break;
+        case 16000:
+            converted.sampleRate = Aosp21::SampleRate::RATE_16000;
+            break;
+        case 24000:
+            converted.sampleRate = Aosp21::SampleRate::RATE_24000;
+            break;
+        case 32000:
+            converted.sampleRate = Aosp21::SampleRate::RATE_32000;
+            break;
+        case 44100:
+            converted.sampleRate = Aosp21::SampleRate::RATE_44100;
+            break;
+        case 48000:
+            converted.sampleRate = Aosp21::SampleRate::RATE_48000;
+            break;
+        default:
+            return false;
+    }
+    if (!convertPcmFormat(pcm, &converted.channelMode,
+                          &converted.bitsPerSample)) {
+        return false;
+    }
+    // Group activation opens the session with a placeholder interval of 0;
+    // the stack restarts it with the real LC3 interval once it streams. The
+    // 2.1 provider sizes its FMQ from the interval and rejects 0.
+    converted.dataIntervalUs = pcm.dataIntervalUs > 0
+            ? static_cast<uint32_t>(pcm.dataIntervalUs)
+            : kDefaultLeAudioDataIntervalUs;
+    output->pcmConfig(std::move(converted));
+    *aidl_pcm = pcm;
+    return true;
+}
+
 bool convertStandardPcmConfiguration(
         const Aidl::AudioConfiguration& input,
         Aosp20::AudioConfiguration* output,
@@ -358,28 +564,9 @@ bool convertStandardPcmConfiguration(
         default:
             return false;
     }
-    switch (pcm.channelMode) {
-        case Aidl::ChannelMode::MONO:
-            converted.channelMode = Aosp20::ChannelMode::MONO;
-            break;
-        case Aidl::ChannelMode::STEREO:
-            converted.channelMode = Aosp20::ChannelMode::STEREO;
-            break;
-        default:
-            return false;
-    }
-    switch (pcm.bitsPerSample) {
-        case 16:
-            converted.bitsPerSample = Aosp20::BitsPerSample::BITS_16;
-            break;
-        case 24:
-            converted.bitsPerSample = Aosp20::BitsPerSample::BITS_24;
-            break;
-        case 32:
-            converted.bitsPerSample = Aosp20::BitsPerSample::BITS_32;
-            break;
-        default:
-            return false;
+    if (!convertPcmFormat(pcm, &converted.channelMode,
+                          &converted.bitsPerSample)) {
+        return false;
     }
     output->pcmConfig(std::move(converted));
     *aidl_pcm = pcm;
@@ -476,6 +663,61 @@ bool convertAacConfiguration(const Aidl::AacConfiguration& input,
     return true;
 }
 
+bool convertAptxConfiguration(const Aidl::AptxConfiguration& input,
+                              Qti20::AptxParameters* output) {
+    if (!convertSampleRate(input.sampleRateHz, &output->sampleRate) ||
+        !convertBitsPerSample(input.bitsPerSample, &output->bitsPerSample)) {
+        return false;
+    }
+    switch (input.channelMode) {
+        case Aidl::ChannelMode::MONO:
+            output->channelMode = Qti20::ChannelMode::MONO;
+            return true;
+        case Aidl::ChannelMode::STEREO:
+            output->channelMode = Qti20::ChannelMode::STEREO;
+            return true;
+        default:
+            return false;
+    }
+}
+
+bool convertLdacConfiguration(const Aidl::LdacConfiguration& input,
+                              Qti20::LdacParameters* output) {
+    if (!convertSampleRate(input.sampleRateHz, &output->sampleRate) ||
+        !convertBitsPerSample(input.bitsPerSample, &output->bitsPerSample)) {
+        return false;
+    }
+    switch (input.channelMode) {
+        case Aidl::LdacChannelMode::STEREO:
+            output->channelMode = Qti20::LdacChannelMode::STEREO;
+            break;
+        case Aidl::LdacChannelMode::DUAL:
+            output->channelMode = Qti20::LdacChannelMode::DUAL;
+            break;
+        case Aidl::LdacChannelMode::MONO:
+            output->channelMode = Qti20::LdacChannelMode::MONO;
+            break;
+        default:
+            return false;
+    }
+    switch (input.qualityIndex) {
+        case Aidl::LdacQualityIndex::HIGH:
+            output->qualityIndex = Qti20::LdacQualityIndex::QUALITY_HIGH;
+            return true;
+        case Aidl::LdacQualityIndex::MID:
+            output->qualityIndex = Qti20::LdacQualityIndex::QUALITY_MID;
+            return true;
+        case Aidl::LdacQualityIndex::LOW:
+            output->qualityIndex = Qti20::LdacQualityIndex::QUALITY_LOW;
+            return true;
+        case Aidl::LdacQualityIndex::ABR:
+            output->qualityIndex = Qti20::LdacQualityIndex::QUALITY_ABR;
+            return true;
+        default:
+            return false;
+    }
+}
+
 bool convertConfiguration(const Aidl::AudioConfiguration& input,
                           Qti21::AudioConfiguration* output,
                           Aidl::CodecConfiguration* aidl_codec) {
@@ -523,6 +765,33 @@ bool convertConfiguration(const Aidl::AudioConfiguration& input,
             }
             qti_codec.codecType = Qti21::CodecType::AAC;
             break;
+        case Aidl::CodecType::APTX:
+        case Aidl::CodecType::APTX_HD:
+            if (codec.config.getTag() !=
+                        Aidl::CodecConfiguration::CodecSpecific::aptxConfig ||
+                !convertAptxConfiguration(
+                        codec.config.get<
+                                Aidl::CodecConfiguration::CodecSpecific::
+                                        aptxConfig>(),
+                        &qti_codec.config.aptxConfig)) {
+                return false;
+            }
+            qti_codec.codecType = codec.codecType == Aidl::CodecType::APTX
+                    ? Qti21::CodecType::APTX
+                    : Qti21::CodecType::APTX_HD;
+            break;
+        case Aidl::CodecType::LDAC:
+            if (codec.config.getTag() !=
+                        Aidl::CodecConfiguration::CodecSpecific::ldacConfig ||
+                !convertLdacConfiguration(
+                        codec.config.get<
+                                Aidl::CodecConfiguration::CodecSpecific::
+                                        ldacConfig>(),
+                        &qti_codec.config.ldacConfig)) {
+                return false;
+            }
+            qti_codec.codecType = Qti21::CodecType::LDAC;
+            break;
         default:
             return false;
     }
@@ -552,6 +821,17 @@ Aosp20::Status toAospStatus(Aidl::BluetoothAudioStatus status) {
     }
 }
 
+Aosp20::Status toAospSuspendStatus(Aidl::SessionType session_type,
+                                  Aidl::BluetoothAudioStatus status) {
+    if ((session_type == kLeAudioSoftwareEncodingSession ||
+         session_type == kLeAudioSoftwareDecodingSession) &&
+        status == Aidl::BluetoothAudioStatus::RECONFIGURATION) {
+        return static_cast<Aosp20::Status>(
+                ::marble::capture::kLeAudioReconfiguration);
+    }
+    return toAospStatus(status);
+}
+
 std::optional<Aosp20::SessionType> toAospSessionType(
         Aidl::SessionType session_type) {
     switch (session_type) {
@@ -559,6 +839,18 @@ std::optional<Aosp20::SessionType> toAospSessionType(
             return Aosp20::SessionType::A2DP_SOFTWARE_ENCODING_DATAPATH;
         case kHearingAidSoftwareSession:
             return Aosp20::SessionType::HEARING_AID_SOFTWARE_ENCODING_DATAPATH;
+        default:
+            return std::nullopt;
+    }
+}
+
+std::optional<Aosp21::SessionType> toAospLeAudioSessionType(
+        Aidl::SessionType session_type) {
+    switch (session_type) {
+        case kLeAudioSoftwareEncodingSession:
+            return Aosp21::SessionType::LE_AUDIO_SOFTWARE_ENCODING_DATAPATH;
+        case kLeAudioSoftwareDecodingSession:
+            return Aosp21::SessionType::LE_AUDIO_SOFTWARE_DECODED_DATAPATH;
         default:
             return std::nullopt;
     }
@@ -698,11 +990,43 @@ class QtiBluetoothAudioPort final : public Qti21::IBluetoothAudioPort {
     const std::shared_ptr<Aidl::IBluetoothAudioPort> host_;
 };
 
-class StandardBluetoothAudioPort final : public Aosp20::IBluetoothAudioPort {
+class StandardBluetoothAudioPort final
+    : public ::vendor::marble::bluetooth::audio::V1_0::ICaptureAudioPort {
   public:
     explicit StandardBluetoothAudioPort(
-            std::shared_ptr<Aidl::IBluetoothAudioPort> host)
-        : host_(std::move(host)) {}
+            std::shared_ptr<Aidl::IBluetoothAudioPort> host, bool capture)
+        : host_(host), capture_target_(std::move(host), capture) {}
+
+    void retireCapture() { capture_target_.Retire(); }
+
+    ::android::hardware::Return<bool> updateCaptureMetadata(
+            const ::android::hardware::hidl_vec<
+                    ::vendor::marble::bluetooth::audio::V1_0::CaptureTrack>& tracks)
+            override {
+        AudioCommonAidl::SinkMetadata converted;
+        ::marble::capture::CaptureMetadataDiagnostic diagnostic;
+        if (!::marble::capture::ToAidl(tracks, &converted, &diagnostic)) {
+            logCaptureMetadataRejection(diagnostic);
+            return false;
+        }
+        const auto host = capture_target_.Snapshot();
+        if (!host) {
+            ::marble::capture::CaptureMetadataDiagnostic rejection;
+            rejection.reason = "capture_target_retired";
+            logCaptureMetadataRejection(rejection);
+            return false;
+        }
+        const auto result = host->updateSinkMetadata(converted);
+        logAidlFailure("updateSinkMetadata(real)", result);
+        const bool accepted = result.isOk();
+        if (!accepted) {
+            ::marble::capture::CaptureMetadataDiagnostic rejection;
+            rejection.reason = "aidl_update_sink_metadata";
+            logCaptureMetadataRejection(rejection);
+        }
+        LOGI("Real capture metadata: tracks=%zu accepted=%d", tracks.size(), accepted);
+        return accepted;
+    }
 
     ::android::hardware::Return<void> startStream() override {
         // See QtiBluetoothAudioPort::startStream.
@@ -770,6 +1094,7 @@ class StandardBluetoothAudioPort final : public Aosp20::IBluetoothAudioPort {
     }
 
     const std::shared_ptr<Aidl::IBluetoothAudioPort> host_;
+    ::marble::capture::SessionTarget<Aidl::IBluetoothAudioPort> capture_target_;
 };
 
 class DiagnosticBluetoothAudioPort final : public Aidl::BnBluetoothAudioPort {
@@ -845,6 +1170,14 @@ class StandardBluetoothAudioProviderBridge final
         : provider_(std::move(provider)),
           session_type_(session_type) {}
 
+    // LE Audio sessions exist only on HIDL 2.1 and start via startSession_2_1.
+    StandardBluetoothAudioProviderBridge(
+            ::android::sp<Aosp21::IBluetoothAudioProvider> provider,
+            Aidl::SessionType session_type)
+        : provider_(provider),
+          le_audio_provider_(std::move(provider)),
+          session_type_(session_type) {}
+
     ~StandardBluetoothAudioProviderBridge() override {
         closeStandardSession();
     }
@@ -860,9 +1193,14 @@ class StandardBluetoothAudioProviderBridge final
         }
 
         Aosp20::AudioConfiguration standard_config;
+        Aosp21::AudioConfiguration le_audio_config;
         Aidl::PcmConfiguration pcm_config;
-        if (!convertStandardPcmConfiguration(audio_config, &standard_config,
-                                             &pcm_config)) {
+        const bool config_converted = le_audio_provider_ != nullptr
+                ? convertLeAudioPcmConfiguration(audio_config,
+                                                 &le_audio_config, &pcm_config)
+                : convertStandardPcmConfiguration(audio_config,
+                                                  &standard_config, &pcm_config);
+        if (!config_converted) {
             LOGE("Rejected standard PCM configuration for %s",
                  Aidl::toString(session_type_).c_str());
             return ::ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
@@ -873,12 +1211,13 @@ class StandardBluetoothAudioProviderBridge final
         {
             std::lock_guard<std::mutex> lock(mutex_);
             if (session_starting_) {
-                return ::ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+                return startError(EX_ILLEGAL_STATE);
             }
             replacing_stale_session = session_active_;
             if (replacing_stale_session) {
                 session_active_ = false;
                 host_.reset();
+                if (standard_port_) standard_port_->retireCapture();
                 standard_port_.clear();
                 pcm_config_ = {};
             }
@@ -892,19 +1231,18 @@ class StandardBluetoothAudioProviderBridge final
                 session_starting_ = false;
                 LOGE("Standard endSession failed while replacing stale "
                      "session");
-                return ::ndk::ScopedAStatus::fromExceptionCode(
-                        EX_ILLEGAL_STATE);
+                return startError(EX_ILLEGAL_STATE);
             }
         }
 
         ::android::sp<StandardBluetoothAudioPort> standard_port =
-                new StandardBluetoothAudioPort(host);
+                new StandardBluetoothAudioPort(
+                        host, session_type_ == kLeAudioSoftwareDecodingSession);
         bool callback_called = false;
         Aosp20::Status standard_status = Aosp20::Status::FAILURE;
         bool data_mq_valid = false;
         DataMqDescriptor data_mq;
-        const auto transport = provider_->startSession(
-                standard_port, standard_config,
+        const auto on_started =
                 [&](Aosp20::Status status,
                     const ::android::hardware::MQDescriptorSync<uint8_t>&
                             standard_data_mq) {
@@ -914,12 +1252,18 @@ class StandardBluetoothAudioProviderBridge final
                         data_mq_valid = convertDataMqDescriptor(
                                 standard_data_mq, &data_mq);
                     }
-                });
+                };
+        const auto transport = le_audio_provider_ != nullptr
+                ? le_audio_provider_->startSession_2_1(
+                          standard_port, le_audio_config, on_started)
+                : provider_->startSession(standard_port, standard_config,
+                                          on_started);
 
         const bool standard_session_created = callback_called &&
                 standard_status == Aosp20::Status::SUCCESS;
         const bool started = transport.isOk() && standard_session_created &&
                 data_mq_valid;
+        if (!started) standard_port->retireCapture();
         if (standard_session_created && !started) {
             const auto cleanup = provider_->endSession();
             if (!cleanup.isOk()) {
@@ -950,7 +1294,7 @@ class StandardBluetoothAudioProviderBridge final
         return standard_status ==
                         Aosp20::Status::UNSUPPORTED_CODEC_CONFIGURATION
                 ? ::ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT)
-                : ::ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+                : startError(EX_ILLEGAL_STATE);
     }
 
     ::ndk::ScopedAStatus endSession() override {
@@ -983,7 +1327,8 @@ class StandardBluetoothAudioProviderBridge final
                         EX_ILLEGAL_STATE);
             }
         }
-        return provider_->streamSuspended(toAospStatus(status)).isOk()
+        return provider_->streamSuspended(
+                       toAospSuspendStatus(session_type_, status)).isOk()
                 ? ::ndk::ScopedAStatus::ok()
                 : ::ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
     }
@@ -991,8 +1336,14 @@ class StandardBluetoothAudioProviderBridge final
     ::ndk::ScopedAStatus updateAudioConfiguration(
             const Aidl::AudioConfiguration& audio_config) override {
         Aosp20::AudioConfiguration ignored;
+        Aosp21::AudioConfiguration ignored_le_audio;
         Aidl::PcmConfiguration updated;
-        if (!convertStandardPcmConfiguration(audio_config, &ignored, &updated)) {
+        const bool config_converted = le_audio_provider_ != nullptr
+                ? convertLeAudioPcmConfiguration(audio_config,
+                                                 &ignored_le_audio, &updated)
+                : convertStandardPcmConfiguration(audio_config, &ignored,
+                                                  &updated);
+        if (!config_converted) {
             return ::ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_ARGUMENT);
         }
         std::lock_guard<std::mutex> backend_lock(backend_mutex_);
@@ -1002,6 +1353,12 @@ class StandardBluetoothAudioProviderBridge final
         }
         if (pcm_config_ == updated) {
             return ::ndk::ScopedAStatus::ok();
+        }
+        if (le_audio_provider_ != nullptr) {
+            // The HIDL 2.1 LE Audio session has no in-place update; the stack
+            // restarts the session for a new PCM format instead.
+            return ::ndk::ScopedAStatus::fromExceptionCode(
+                    EX_UNSUPPORTED_OPERATION);
         }
         pcm_config_ = std::move(updated);
         LOGI("Standard software PCM configuration updated");
@@ -1013,6 +1370,14 @@ class StandardBluetoothAudioProviderBridge final
     }
 
   private:
+    // The AIDL client aborts the Bluetooth process on any startSession error
+    // other than EX_ILLEGAL_ARGUMENT, so LE Audio always fails softly. A2DP
+    // keeps its existing codes.
+    ::ndk::ScopedAStatus startError(binder_exception_t code) const {
+        return ::ndk::ScopedAStatus::fromExceptionCode(
+                le_audio_provider_ != nullptr ? EX_ILLEGAL_ARGUMENT : code);
+    }
+
     void closeStandardSession() {
         std::lock_guard<std::mutex> backend_lock(backend_mutex_);
         bool should_close = false;
@@ -1022,6 +1387,7 @@ class StandardBluetoothAudioProviderBridge final
             session_active_ = false;
             session_starting_ = false;
             host_.reset();
+            if (standard_port_) standard_port_->retireCapture();
             standard_port_.clear();
         }
         if (should_close && !provider_->endSession().isOk()) {
@@ -1030,6 +1396,7 @@ class StandardBluetoothAudioProviderBridge final
     }
 
     const ::android::sp<Aosp20::IBluetoothAudioProvider> provider_;
+    const ::android::sp<Aosp21::IBluetoothAudioProvider> le_audio_provider_;
     const Aidl::SessionType session_type_;
     mutable std::mutex backend_mutex_;
     mutable std::mutex mutex_;
@@ -1386,6 +1753,13 @@ class BluetoothAudioProviderFactoryBridge final
             std::vector<Aidl::AudioCapabilities>* aidl_return) override {
         std::lock_guard<std::mutex> lock(providers_mutex_);
         aidl_return->clear();
+        const auto le_audio_session_type =
+                toAospLeAudioSessionType(session_type);
+        if (le_audio_session_type.has_value()) {
+            getLeAudioCapabilitiesLocked(session_type, *le_audio_session_type,
+                                         aidl_return);
+            return ::ndk::ScopedAStatus::ok();
+        }
         const auto standard_session_type = toAospSessionType(session_type);
         if (standard_session_type.has_value()) {
             for (int attempt = 0; attempt < 2; ++attempt) {
@@ -1485,6 +1859,13 @@ class BluetoothAudioProviderFactoryBridge final
             override {
         aidl_return->reset();
         std::lock_guard<std::mutex> lock(providers_mutex_);
+        const auto le_audio_session_type =
+                toAospLeAudioSessionType(session_type);
+        if (le_audio_session_type.has_value()) {
+            *aidl_return = openLeAudioProviderLocked(session_type,
+                                                     *le_audio_session_type);
+            return ::ndk::ScopedAStatus::ok();
+        }
         const auto standard_session_type = toAospSessionType(session_type);
         if (standard_session_type.has_value()) {
             for (int attempt = 0; attempt < 2; ++attempt) {
@@ -1595,10 +1976,125 @@ class BluetoothAudioProviderFactoryBridge final
     }
 
   private:
+    // A 2.1 standard service also answers the 2.0 factory; LE Audio needs the
+    // 2.1 view of it and is simply absent on a 2.0-only vendor.
+    ::android::sp<Aosp21::IBluetoothAudioProvidersFactory>
+    leAudioFactoryLocked() {
+        if (!ensureStandardFactoryLocked()) {
+            return nullptr;
+        }
+        ::android::sp<Aosp21::IBluetoothAudioProvidersFactory> factory =
+                Aosp21::IBluetoothAudioProvidersFactory::castFrom(
+                        standard_factory_)
+                        .withDefault(nullptr);
+        if (factory == nullptr) {
+            LOGW("Standard HIDL factory has no 2.1 interface; LE Audio is "
+                 "unavailable");
+        }
+        return factory;
+    }
+
+    // The AIDL client asserts when capabilities or openProvider fail, so every
+    // LE Audio backend failure degrades to "not supported" instead.
+    void getLeAudioCapabilitiesLocked(
+            Aidl::SessionType session_type,
+            Aosp21::SessionType le_audio_session_type,
+            std::vector<Aidl::AudioCapabilities>* aidl_return) {
+        for (int attempt = 0; attempt < 2; ++attempt) {
+            const auto factory = leAudioFactoryLocked();
+            if (factory == nullptr) {
+                return;
+            }
+            bool callback_called = false;
+            const auto transport = factory->getProviderCapabilities_2_1(
+                    le_audio_session_type,
+                    [&](const ::android::hardware::hidl_vec<
+                            Aosp21::AudioCapabilities>& capabilities) {
+                        callback_called = true;
+                        for (const auto& capability : capabilities) {
+                            if (capability.getDiscriminator() !=
+                                Aosp21::AudioCapabilities::hidl_discriminator::
+                                        pcmCapabilities) {
+                                continue;
+                            }
+                            Aidl::PcmCapabilities converted;
+                            if (convertLeAudioPcmCapabilities(
+                                        capability.pcmCapabilities(),
+                                        &converted)) {
+                                aidl_return->push_back(
+                                        Aidl::AudioCapabilities::make<
+                                                Aidl::AudioCapabilities::
+                                                        pcmCapabilities>(
+                                                std::move(converted)));
+                            }
+                        }
+                    });
+            if (transport.isOk() && callback_called) {
+                LOGI("Advertising %zu LE Audio PCM capabilities for %s",
+                     aidl_return->size(), Aidl::toString(session_type).c_str());
+                return;
+            }
+            aidl_return->clear();
+            LOGW("Standard getProviderCapabilities_2_1 transport failed; "
+                 "reconnecting backend");
+            invalidateStandardFactoryLocked();
+        }
+        LOGE("Standard getProviderCapabilities_2_1 failed after reconnect");
+    }
+
+    std::shared_ptr<Aidl::IBluetoothAudioProvider> openLeAudioProviderLocked(
+            Aidl::SessionType session_type,
+            Aosp21::SessionType le_audio_session_type) {
+        const auto cached = providers_.find(session_type);
+        if (cached != providers_.end()) {
+            return cached->second;
+        }
+        for (int attempt = 0; attempt < 2; ++attempt) {
+            const auto factory = leAudioFactoryLocked();
+            if (factory == nullptr) {
+                break;
+            }
+            bool callback_called = false;
+            Aosp20::Status standard_status = Aosp20::Status::FAILURE;
+            ::android::sp<Aosp21::IBluetoothAudioProvider> le_audio_provider;
+            const auto transport = factory->openProvider_2_1(
+                    le_audio_session_type,
+                    [&](Aosp20::Status status,
+                        const ::android::sp<Aosp21::IBluetoothAudioProvider>&
+                                provider) {
+                        callback_called = true;
+                        standard_status = status;
+                        le_audio_provider = provider;
+                    });
+            if (transport.isOk() && callback_called &&
+                standard_status == Aosp20::Status::SUCCESS &&
+                le_audio_provider != nullptr) {
+                std::shared_ptr<Aidl::IBluetoothAudioProvider> provider =
+                        ::ndk::SharedRefBase::make<
+                                StandardBluetoothAudioProviderBridge>(
+                                std::move(le_audio_provider), session_type);
+                providers_.emplace(session_type, provider);
+                return provider;
+            }
+            LOGW("Standard openProvider_2_1 failed: transport=%d callback=%d"
+                 " status=%u; reconnecting backend",
+                 transport.isOk(), callback_called,
+                 enumValue(standard_status));
+            invalidateStandardFactoryLocked();
+        }
+        // Not cached, so a later request retries the backend.
+        LOGE("LE Audio provider unavailable for %s",
+             Aidl::toString(session_type).c_str());
+        return ::ndk::SharedRefBase::make<
+                UnavailableBluetoothAudioProviderBridge>(session_type);
+    }
+
     void invalidateStandardFactoryLocked() {
         standard_factory_.clear();
         providers_.erase(kA2dpSoftwareSession);
         providers_.erase(kHearingAidSoftwareSession);
+        providers_.erase(kLeAudioSoftwareEncodingSession);
+        providers_.erase(kLeAudioSoftwareDecodingSession);
     }
 
     void invalidateQtiFactoryLocked() {
@@ -1833,6 +2329,121 @@ int checkStandardSoftwareSession(
     return started ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
+bool checkLeAudioSession(
+        const ::android::sp<Aosp21::IBluetoothAudioProvidersFactory>& factory,
+        Aidl::SessionType session_type, Aosp21::SessionType le_audio_session,
+        int32_t sample_rate_hz, Aidl::ChannelMode channel_mode,
+        int32_t data_interval_us, const char* label) {
+    bool capabilities_called = false;
+    const auto capabilities_transport = factory->getProviderCapabilities_2_1(
+            le_audio_session,
+            [&](const ::android::hardware::hidl_vec<Aosp21::AudioCapabilities>&
+                        capabilities) {
+                capabilities_called = true;
+                for (size_t index = 0; index < capabilities.size(); ++index) {
+                    if (capabilities[index].getDiscriminator() !=
+                        Aosp21::AudioCapabilities::hidl_discriminator::
+                                pcmCapabilities) {
+                        continue;
+                    }
+                    const auto& pcm = capabilities[index].pcmCapabilities();
+                    std::printf("%s_capability[%zu] sample_rate_mask=0x%x"
+                                " channel_mask=0x%x bits_mask=0x%x\n",
+                                label, index,
+                                static_cast<unsigned>(enumValue(pcm.sampleRate)),
+                                static_cast<unsigned>(enumValue(pcm.channelMode)),
+                                static_cast<unsigned>(
+                                        enumValue(pcm.bitsPerSample)));
+                }
+            });
+    bool open_called = false;
+    Aosp20::Status open_status = Aosp20::Status::FAILURE;
+    ::android::sp<Aosp21::IBluetoothAudioProvider> le_audio_provider;
+    const auto open_transport = factory->openProvider_2_1(
+            le_audio_session,
+            [&](Aosp20::Status status,
+                const ::android::sp<Aosp21::IBluetoothAudioProvider>& opened) {
+                open_called = true;
+                open_status = status;
+                le_audio_provider = opened;
+            });
+    if (!capabilities_transport.isOk() || !capabilities_called ||
+        !open_transport.isOk() || !open_called ||
+        open_status != Aosp20::Status::SUCCESS || le_audio_provider == nullptr) {
+        std::fprintf(stderr,
+                     "%s provider open failed: capabilities=%d open=%d"
+                     " status=%u\n",
+                     label, capabilities_transport.isOk() && capabilities_called,
+                     open_transport.isOk() && open_called,
+                     enumValue(open_status));
+        return false;
+    }
+
+    auto provider =
+            ::ndk::SharedRefBase::make<StandardBluetoothAudioProviderBridge>(
+                    std::move(le_audio_provider), session_type);
+    auto host = ::ndk::SharedRefBase::make<DiagnosticBluetoothAudioPort>();
+    Aidl::PcmConfiguration pcm_config;
+    pcm_config.sampleRateHz = sample_rate_hz;
+    pcm_config.channelMode = channel_mode;
+    pcm_config.bitsPerSample = 16;
+    pcm_config.dataIntervalUs = data_interval_us;
+    DataMqDescriptor descriptor;
+    const auto start_status = provider->startSession(
+            host,
+            Aidl::AudioConfiguration::make<Aidl::AudioConfiguration::pcmConfig>(
+                    pcm_config),
+            {Aidl::LatencyMode::FREE}, &descriptor);
+    if (!start_status.isOk()) {
+        std::fprintf(stderr, "%s session start failed: %s\n", label,
+                     start_status.getDescription().c_str());
+        return false;
+    }
+    ::android::AidlMessageQueue<
+            int8_t,
+            ::aidl::android::hardware::common::fmq::SynchronizedReadWrite>
+            data_mq(descriptor);
+    const bool data_mq_valid = data_mq.isValid();
+    std::printf("%s_session data_mq_valid=%d size=%zu\n", label, data_mq_valid,
+                data_mq_valid ? data_mq.getQuantumCount() : 0);
+    return provider->endSession().isOk() && data_mq_valid;
+}
+
+int checkLeAudioSoftwareSessions(
+        const ::android::sp<Aosp20::IBluetoothAudioProvidersFactory>& factory) {
+    const ::android::sp<Aosp21::IBluetoothAudioProvidersFactory>
+            le_audio_factory =
+                    Aosp21::IBluetoothAudioProvidersFactory::castFrom(factory)
+                            .withDefault(nullptr);
+    if (le_audio_factory == nullptr) {
+        std::fprintf(stderr,
+                     "Standard Bluetooth Audio factory has no HIDL 2.1"
+                     " interface\n");
+        return EXIT_FAILURE;
+    }
+    const bool output_ok = checkLeAudioSession(
+            le_audio_factory, kLeAudioSoftwareEncodingSession,
+            Aosp21::SessionType::LE_AUDIO_SOFTWARE_ENCODING_DATAPATH, 48000,
+            Aidl::ChannelMode::STEREO, 10000, "le_audio_output");
+    if (!output_ok) return EXIT_FAILURE;
+    const bool input_ok = checkLeAudioSession(
+            le_audio_factory, kLeAudioSoftwareDecodingSession,
+            Aosp21::SessionType::LE_AUDIO_SOFTWARE_DECODED_DATAPATH, 16000,
+            // Interval 0 is the stack's group activation placeholder.
+            Aidl::ChannelMode::MONO, 0, "le_audio_input");
+    if (!input_ok) return EXIT_FAILURE;
+    const bool recording_startup_ok = checkLeAudioSession(
+            le_audio_factory, kLeAudioSoftwareDecodingSession,
+            Aosp21::SessionType::LE_AUDIO_SOFTWARE_DECODED_DATAPATH, 48000,
+            Aidl::ChannelMode::STEREO, 0, "le_audio_input_48k_startup");
+    if (!recording_startup_ok) return EXIT_FAILURE;
+    const bool recording_stream_ok = checkLeAudioSession(
+            le_audio_factory, kLeAudioSoftwareDecodingSession,
+            Aosp21::SessionType::LE_AUDIO_SOFTWARE_DECODED_DATAPATH, 48000,
+            Aidl::ChannelMode::STEREO, 10000, "le_audio_input_48k_stream");
+    return recording_stream_ok ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+
 struct BinderRuntime {
     void* library = nullptr;
     binder_exception_t (*add_service)(AIBinder*, const char*) = nullptr;
@@ -1962,7 +2573,32 @@ int checkQtiBackend(
                                 as_unsigned(aac.bitsPerSample),
                                 aac.frameControlEnabled);
                         ++supported_codecs;
+                    } else if (codec.codecType == Qti21::CodecType::APTX ||
+                               codec.codecType == Qti21::CodecType::APTX_HD) {
+                        const auto& aptx = codec.capabilities.aptxCapabilities;
+                        std::printf(
+                                " %s sample_rate_mask=0x%x channel_mask=0x%x"
+                                " bits_mask=0x%x",
+                                codec.codecType == Qti21::CodecType::APTX
+                                        ? "APTX"
+                                        : "APTX_HD",
+                                as_unsigned(aptx.sampleRate),
+                                as_unsigned(aptx.channelMode),
+                                as_unsigned(aptx.bitsPerSample));
+                    } else if (codec.codecType == Qti21::CodecType::LDAC) {
+                        const auto& ldac = codec.capabilities.ldacCapabilities;
+                        std::printf(
+                                " LDAC sample_rate_mask=0x%x channel_mask=0x%x"
+                                " quality=0x%x bits_mask=0x%x",
+                                as_unsigned(ldac.sampleRate),
+                                as_unsigned(ldac.channelMode),
+                                as_unsigned(ldac.qualityIndex),
+                                as_unsigned(ldac.bitsPerSample));
                     }
+                    const auto bridged = convertCapabilities(capabilities[index]);
+                    std::printf(" bridged=%s", bridged.has_value()
+                                                       ? "yes"
+                                                       : "no");
                     std::printf("\n");
                 }
             });
@@ -1998,19 +2634,23 @@ int main(int argc, char** argv) {
             argc == 2 &&
             std::strcmp(argv[1],
                         "--check-standard-software-session-192") == 0;
+    const bool check_le_software_session =
+            argc == 2 &&
+            std::strcmp(argv[1], "--check-le-software-session") == 0;
     if (argc > 1 && !check_only && !check_software_session &&
         !check_standard_software_session &&
-        !check_standard_software_session_192) {
+        !check_standard_software_session_192 && !check_le_software_session) {
         std::fprintf(stderr,
                      "Usage: %s [--check|--check-software-session|"
                      "--check-standard-software-session|"
-                     "--check-standard-software-session-192]\n",
+                     "--check-standard-software-session-192|"
+                     "--check-le-software-session]\n",
                      argv[0]);
         return EXIT_FAILURE;
     }
     ::android::hardware::configureRpcThreadpool(4, false);
     if (check_standard_software_session ||
-        check_standard_software_session_192) {
+        check_standard_software_session_192 || check_le_software_session) {
         const auto standard_factory =
                 Aosp20::IBluetoothAudioProvidersFactory::tryGetService(
                         "default", false);
@@ -2019,6 +2659,9 @@ int main(int argc, char** argv) {
                          "Standard Bluetooth Audio HIDL 2.0 factory is"
                          " unavailable\n");
             return EXIT_FAILURE;
+        }
+        if (check_le_software_session) {
+            return checkLeAudioSoftwareSessions(standard_factory);
         }
         return checkStandardSoftwareSession(
                 standard_factory,

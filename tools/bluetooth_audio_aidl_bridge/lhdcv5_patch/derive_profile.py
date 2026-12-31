@@ -26,6 +26,12 @@ import lzma
 import struct
 import sys
 
+from iso_credit_profile import audit_iso_credits
+from le_audio_profile import LAYOUT_FIELDS, derive_le_audio
+from le_gatt_profile import audit_le_gatt_hold
+from donor_abi import References, Unverified, verify_functions
+from le_pcm_profile import PCM_FUNCTIONS, audit_le_pcm
+
 # A2DP_GetPacketTimestamp() rebuilds a 64-bit key from the vendor codec info:
 # media codec type 0xFF, the low 16 bits of the Savitech vendor ID 0x053A, and
 # the 16-bit codec ID.  LHDCv5 is 0x4C35; the historical v2/v3 IDs the
@@ -71,6 +77,7 @@ class Elf:
             self.sections.append({
                 "name_offset": fields[0],
                 "type": fields[1],
+                "flags": fields[2],
                 "addr": fields[3],
                 "offset": fields[4],
                 "size": fields[5],
@@ -169,7 +176,7 @@ _WIDE_64 = {0xD2800000: "movz", 0xF2800000: "movk", 0x92800000: "movn"}
 _WIDE_32 = {0x52800000: "movz", 0x72800000: "movk", 0x12800000: "movn"}
 
 
-def decode(address, word):
+def decode(address, word) -> dict[str, int | str]:
     """Decode the handful of instruction forms the anchors are expressed in."""
     wide = word & 0xFF800000
     if wide in _WIDE_64 or wide in _WIDE_32:
@@ -404,9 +411,105 @@ def derive_timestamp(elf, symbols):
     }
 
 
+def derive_iso_credits(elf, symbols):
+    try:
+        return audit_iso_credits(elf, symbols)
+    except (DeriveError, Unverified):
+        return None
+
+
+def derive_le_pcm(elf, symbols):
+    try:
+        return audit_le_pcm(elf, symbols)
+    except (DeriveError, struct.error, IndexError, ValueError):
+        return None
+
+
+# OnCisEvent reads the current ISO timestamp into w22 and the buffered
+# timestamp into w9. The same-decoder branch precedes this comparison.
+CIS_EVENT = '_ZN12_GLOBAL__N_135LeAudioStateMachineHciCallbacksImpl10OnCisEventEhPv'
+
+
+def derive_le_mic(elf, symbols):
+    functions = [(CIS_EVENT, 0x894,
+                  '96598ce3f39b64e793ae6051c7bb93bbead1853e3519b7d5480dfc64f226eb9c')]
+    # Two related singleton loads and source_location line numbers vary
+    # across builds. Keep every register, branch and call target checked.
+    loads = {0x38: (0x34, 0xf9400000, 'load'),
+             0x98: (0x94, 0xf9400000, 'load'),
+             0x254: (0x94, 0xf9400000, 'load')}
+    lines = (0x1e8, 0x274, 0x2b8, 0x318, 0x3bc, 0x404, 0x438, 0x49c,
+             0x4f8, 0x5d4, 0x664, 0x7b8)
+    try:
+        guards = verify_functions(References(elf, symbols), symbols, functions,
+                                  {CIS_EVENT: loads}, {CIS_EVENT: lines})
+    except (DeriveError, IndexError, ValueError, struct.error):
+        return None
+    start = guards[0]['va']
+    return {'site': start + 0x720, 'original': 0x54000981,  # b.ne +0x130
+            'mismatch': start + 0x850, 'guards': guards}
+
+
+def derive_le_gatt_hold(elf, symbols):
+    try:
+        return audit_le_gatt_hold(elf, symbols)
+    except (DeriveError, KeyError, IndexError, ValueError, struct.error):
+        return None
+
+
+# The LE Audio send timer: where it is registered, where it is cancelled, and
+# where RunTask advances the grid for the next tick.
+LE_PHASE_FUNCTIONS = (
+    ("_ZN9bluetooth8le_audio12_GLOBAL__N_110SourceImpl15StartAudioTicksEv", 0x154,
+     "b9bafd1e0235939fa8f15cc275e64f76e9b2dd6e3419dea9d39a7c1863db4b8c"),
+    ("_ZN9bluetooth8le_audio12_GLOBAL__N_110SourceImpl14StopAudioTicksEv", 0x74,
+     "626b7ad73e1672eefff769972ef2c714d681d21b8d53793d3f655e365bfd323c"),
+    ("_ZN9bluetooth6common14RepeatingTimer7RunTaskEv", 0x284,
+     "bff75f31e24f6351ce496fae26080636248a36c9e268b0e3954817507b69f74e"),
+)
+
+# Each site replaces one instruction, listed here with what must be there.
+LE_PHASE_SITES = (
+    ("start", 0, 0xf8, 0x91006260),   # add x0, x19, #0x18  -> the timer
+    ("stop", 1, 0x24, 0x91006260),    # add x0, x19, #0x18  -> the timer
+    ("tick", 2, 0xa0, 0xf9002268),    # str x8, [x19, #0x40] -> next tick time
+)
+
+# Fields RunTask works with, relative to the timer.
+LE_PHASE_PERIOD_OFFSET = 0x38
+LE_PHASE_EXPECTED_OFFSET = 0x40
+# The timer lives inside the source object.
+LE_PHASE_TIMER_OFFSET = 0x18
+
+
+def derive_le_phase(elf, symbols):
+    guards = []
+    for name, expected_size, digest in LE_PHASE_FUNCTIONS:
+        if name not in symbols:
+            return None
+        address, size = symbols[name]
+        block = elf.virtual_range(address, size)
+        if size != expected_size or hashlib.sha256(block).hexdigest() != digest:
+            return None
+        guards.append({"va": address, "expected": block.hex()})
+    sites = {}
+    for label, index, offset, expected in LE_PHASE_SITES:
+        site = guards[index]["va"] + offset
+        if elf.virtual_range(site, 4) != struct.pack("<I", expected):
+            return None
+        sites[label] = {"va": site, "original": expected}
+    return {"sites": sites, "guards": guards,
+            "period_offset": LE_PHASE_PERIOD_OFFSET,
+            "expected_offset": LE_PHASE_EXPECTED_OFFSET,
+            "timer_offset": LE_PHASE_TIMER_OFFSET}
+
+
 def derive(path):
-    with open(path, "rb") as handle:
-        data = handle.read()
+    try:
+        with open(path, "rb") as handle:
+            data = handle.read()
+    except OSError as error:
+        raise DeriveError("%s: cannot read library: %s" % (path, error)) from error
     elf = Elf(data, path)
     symbols = elf.function_symbols()
     if COPY_OUT_OTA_CODEC_CONFIG not in symbols:
@@ -426,6 +529,12 @@ def derive(path):
         "lhdcv3_encoder_table_va": derive_encoder_table(
             elf, symbols, GET_ENCODER_INTERFACE_LHDCV3),
         "timestamp": derive_timestamp(elf, symbols),
+        "le_audio": derive_le_audio(elf, text, symbols),
+        "iso_credits": derive_iso_credits(elf, symbols),
+        "le_pcm": derive_le_pcm(elf, symbols),
+        "le_mic": derive_le_mic(elf, symbols),
+        "le_gatt_hold": derive_le_gatt_hold(elf, symbols),
+        "le_phase": derive_le_phase(elf, symbols),
     }
 
 
@@ -449,7 +558,42 @@ def as_shell(profile):
         ("timestamp_success_va", hex(timestamp["success_va"])),
         ("timestamp_failure_va", hex(timestamp["failure_va"])),
     )
+    if profile["le_audio"] is not None:
+        pairs += tuple(("le_audio_" + key, hex(value))
+                       for key, value in profile["le_audio"].items()
+                       if isinstance(value, int))
+        for direction in ("encoder", "decoder"):
+            pairs += tuple(("le_audio_" + direction + "_" + key, hex(value))
+                           for key, value in profile["le_audio"][direction + "_layout"].items())
+    if profile["iso_credits"] is not None:
+        pairs += tuple(("iso_credit_" + key, hex(value))
+                       for key, value in profile["iso_credits"].items()
+                       if key != "guards")
+    if profile.get("le_pcm") is not None:
+        pairs += tuple(("le_pcm_site%d_va" % index, hex(site))
+                       for index, site in enumerate(profile["le_pcm"]["sites"]))
+    hold = profile.get("le_gatt_hold")
+    if hold is not None:
+        pairs += (("le_gatt_hold_site", hex(hold["site"])),)
+    if profile.get("le_mic"):
+        pairs += (("le_mic_site", hex(profile["le_mic"]["site"])),)
     return "".join("%s=%s\n" % pair for pair in pairs)
+
+
+def guard_fields(prefix, feature):
+    """Emit exact runtime byte checks, including a placeholder for absent hooks."""
+    blocks, entries = [], []
+    for index, guard in enumerate(feature['guards'] if feature else []):
+        name = f'{prefix}Block{index}'
+        block = bytes.fromhex(guard['expected'])
+        blocks.append(f'inline constexpr uint8_t {name}[] = {{\n')
+        for offset in range(0, len(block), 8):
+            blocks.append('    ' + ' '.join(f'0x{b:02x},' for b in block[offset:offset + 8]) + '\n')
+        blocks.append('};\n')
+        entries.append('    {0x%x, %s, sizeof(%s)},\n' % (guard['va'], name, name))
+    blocks.append(f'inline constexpr IsoCreditGuard {prefix}Guards[] = {{\n')
+    blocks.extend(entries or ['    {0, nullptr, 0},\n'])
+    return ''.join(blocks) + '};\n'
 
 
 def as_header(profile):
@@ -457,6 +601,82 @@ def as_header(profile):
     rows = "\n".join(
         "    " + " ".join("0x%02x," % byte for byte in build_id[index:index + 8])
         for index in range(0, len(build_id), 8))
+    le_audio = profile["le_audio"]
+    le_fields = (
+        "inline constexpr bool kLeAudioIntervalSupported = %s;\n"
+        % ("true" if le_audio is not None else "false")
+        + "".join("inline constexpr uintptr_t kLeAudio%s = 0x%x;\n"
+                  % (key.title().replace("_", ""), value)
+                  for key, value in (le_audio or {
+                      "encoder_hook_va": 0, "decoder_hook_va": 0,
+                      "encoder_six_va": 0, "encoder_failure_va": 0,
+                      "decoder_six_va": 0, "decoder_failure_va": 0,
+                      "success_va": 0, "block_va": 0,
+                      "encoder_original": 0, "decoder_original": 0,
+                  }).items() if isinstance(value, int)))
+    for direction in ("encoder", "decoder"):
+        layout = le_audio[direction + "_layout"] if le_audio else {}
+        for field in LAYOUT_FIELDS:
+            name = (direction + "_" + field).title().replace("_", "")
+            le_fields += "inline constexpr uint32_t kLeAudio%s = 0x%x;\n" % (
+                name, layout.get(field, 0))
+    block = bytes.fromhex(le_audio["expected_block"]) if le_audio else b"\0"
+    le_fields += ("inline constexpr uint8_t kLeAudioExpectedBlock[] = {\n"
+                  + "".join("    " + " ".join("0x%02x," % byte for byte in block[i:i + 8])
+                            + "\n" for i in range(0, len(block), 8))
+                  + "};\n")
+    iso = profile["iso_credits"]
+    iso_fields = ("inline constexpr bool kIsoCreditsSupported = %s;\n"
+                  % ("true" if iso is not None else "false"))
+    for key in ("hook_va", "success_va", "failure_va", "complete_hook_va",
+                "complete_return_va", "disconnect_hook_va", "disconnect_return_va"):
+        iso_fields += "inline constexpr uintptr_t kIsoCredit%s = 0x%x;\n" % (
+            key.title().replace("_", ""), iso[key] if iso else 0)
+    for key in ("hook_original", "complete_original", "disconnect_original"):
+        iso_fields += "inline constexpr uint32_t kIsoCredit%s = 0x%xU;\n" % (
+            key.title().replace("_", ""), iso[key] if iso else 0)
+    iso_fields += "struct IsoCreditGuard { uintptr_t va; const uint8_t* bytes; size_t size; };\n"
+    iso_fields += guard_fields("kIsoCredit", iso)
+    pcm = profile.get("le_pcm")
+    pcm_fields = "inline constexpr bool kLePcmSupported = %s;\n" % (
+        "true" if pcm else "false")
+    pcm_fields += "inline constexpr uintptr_t kLePcmSites[] = {%s};\n" % (
+        ", ".join(hex(site) for site in pcm["sites"]) if pcm else "0, 0")
+    pcm_fields += guard_fields("kLePcm", pcm)
+    mic = profile.get("le_mic")
+    mic_fields = guard_fields("kLeMic", mic)
+    for key in ("site", "original", "mismatch"):
+        mic_fields += "inline constexpr uintptr_t kLeMic%s = 0x%x;\n" % (
+            key.title(), mic[key] if mic else 0)
+    hold = profile.get("le_gatt_hold")
+    hold_fields = "inline constexpr bool kLeGattHoldSupported = %s;\n" % (
+        "true" if hold else "false")
+    for key in ("site", "mark", "remove", "original"):
+        hold_fields += "inline constexpr uintptr_t kLeGattHold%s = 0x%x;\n" % (
+            key.title(), hold[key] if hold else 0)
+    hold_fields += guard_fields("kLeGattHold", hold)
+    # The callback's jump table lives in .rodata, not executable text.
+    table = hold["switch_table"] if hold else None
+    hold_fields += "inline constexpr uintptr_t kLeGattSwitchVa = 0x%x;\n" % (
+        table["va"] if table else 0)
+    table_bytes = bytes.fromhex(table["expected"]) if table else b"\0"
+    hold_fields += ("inline constexpr uint8_t kLeGattSwitchBytes[] = {\n"
+                    + "".join("    " + " ".join("0x%02x," % b for b in table_bytes[i:i + 8])
+                              + "\n" for i in range(0, len(table_bytes), 8)) + "};\n")
+    phase = profile.get("le_phase")
+    phase_fields = "inline constexpr bool kLePhaseSupported = %s;\n" % (
+        "true" if phase else "false")
+    for label in ("start", "stop", "tick"):
+        site = phase["sites"][label] if phase else {"va": 0, "original": 0}
+        phase_fields += "inline constexpr uintptr_t kLePhase%sVa = 0x%x;\n" % (
+            label.title(), site["va"])
+        phase_fields += "inline constexpr uint32_t kLePhase%sOriginal = 0x%xU;\n" % (
+            label.title(), site["original"])
+    for key in ("period_offset", "expected_offset", "timer_offset"):
+        name = "".join(part.title() for part in key.split("_"))
+        phase_fields += "inline constexpr uintptr_t kLePhase%s = 0x%x;\n" % (
+            name, phase[key] if phase else 0)
+    phase_fields += guard_fields("kLePhase", phase)
     return (
         "// Generated by derive_profile.py. Do not edit.\n"
         "//\n"
@@ -476,26 +696,54 @@ def as_header(profile):
         "inline constexpr uintptr_t kCopyOutOtaCodecConfigOffset = 0x%x;\n"
         "inline constexpr uintptr_t kLhdcV5EncoderTableOffset = 0x%x;\n"
         "inline constexpr uintptr_t kLhdcV3EncoderTableOffset = 0x%x;\n"
+        "%s"
         "\n"
         "}  // namespace bluetooth_jni_profile\n"
         % (profile["library"], profile["sha256"], rows,
            profile["copy_out_ota_codec_config_va"],
            profile["lhdcv5_encoder_table_va"],
-           profile["lhdcv3_encoder_table_va"]))
+           profile["lhdcv3_encoder_table_va"], le_fields + iso_fields + pcm_fields + mic_fields + hold_fields + phase_fields))
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(
+        description="Derive the build-specific LHDC anchors from a libbluetooth_jni.so build.")
     parser.add_argument("library", help="the stock libbluetooth_jni.so")
     parser.add_argument("--format", choices=("json", "shell", "header"),
                         default="json")
     parser.add_argument("--output", help="write here instead of stdout")
+    parser.add_argument("--require-le-audio", action="store_true",
+                        help="fail unless the LE Audio interval control/data flow is verified")
+    parser.add_argument("--require-le-pcm", action="store_true",
+                        help="require the session PCM format for LE software encoding")
+    parser.add_argument("--require-iso-credits", action="store_true",
+                        help="require verified ISO packet reservation and settlement ABIs")
+    parser.add_argument("--require-le-gatt-hold", action="store_true",
+                        help="require the verified LE Audio GATT hold profile")
+    parser.add_argument("--require-le-mic", action="store_true",
+                        help="require a verified dual-microphone pairing site")
     arguments = parser.parse_args()
     try:
         profile = derive(arguments.library)
     except DeriveError as error:
         sys.stderr.write(
             "cannot derive the libbluetooth_jni.so profile: %s\n" % error)
+        return 1
+    if arguments.require_le_audio and profile["le_audio"] is None:
+        sys.stderr.write(
+            "cannot build LE Audio playback: no structurally verified LE Audio interval layout\n")
+        return 1
+    if arguments.require_le_pcm and profile["le_pcm"] is None:
+        sys.stderr.write("cannot build LE Audio playback: unverified session PCM encoder ABI\n")
+        return 1
+    if arguments.require_iso_credits and profile["iso_credits"] is None:
+        sys.stderr.write("cannot build LE Audio playback: unverified ISO credit reservation or settlement ABI\n")
+        return 1
+    if arguments.require_le_mic and profile["le_mic"] is None:
+        sys.stderr.write("cannot build LE Audio calls: unverified dual-microphone ABI\n")
+        return 1
+    if arguments.require_le_gatt_hold and profile["le_gatt_hold"] is None:
+        sys.stderr.write("cannot build LE Audio playback: unverified GATT hold ABI\n")
         return 1
     if arguments.format == "json":
         rendered = json.dumps(profile, indent=2, sort_keys=True) + "\n"
@@ -504,8 +752,12 @@ def main():
     else:
         rendered = as_header(profile)
     if arguments.output:
-        with open(arguments.output, "w", encoding="utf-8") as handle:
-            handle.write(rendered)
+        try:
+            with open(arguments.output, "w", encoding="utf-8") as handle:
+                handle.write(rendered)
+        except OSError as error:
+            sys.stderr.write("cannot write profile: %s\n" % error)
+            return 1
     else:
         sys.stdout.write(rendered)
     return 0

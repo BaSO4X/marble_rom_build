@@ -10,8 +10,7 @@
 #include <android/log.h>
 #include <elf.h>
 #include <link.h>
-#include <sys/mman.h>
-#include <unistd.h>
+#include <sys/system_properties.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -20,7 +19,23 @@
 #include <cstring>
 
 #include "bluetooth_jni_profile.h"
+#include "donor_image.h"
+#include "hook_installer.h"
+#include "hook_manifest.h"
 #include "lhdc_patch_guard.h"
+#include "le_pcm_input.h"
+#include "le_gatt_hold.h"
+#include "le_mic.h"
+#include "iso_credit_reserve.h"
+#include "iso_credit_settlement.h"
+#include "le_audio_interval.h"
+#include "le_phase.h"
+#include "le_phase_shift.h"
+
+extern "C" __attribute__((visibility("hidden")))
+int32_t le_pcm_initialize(void* encoder, const le_pcm::Configuration* local,
+                          const le_pcm::Configuration* stream, const void* client,
+                          le_pcm::Initialize initialize);
 
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -51,7 +66,6 @@ constexpr size_t kCodecConfigStateOffset = 0x60;
 constexpr size_t kXiaomiOtaCodecInfoSize = 45;
 
 // Derived from the ROM's own libbluetooth_jni.so at build time.
-constexpr auto& kExpectedBuildId = bluetooth_jni_profile::kBuildId;
 constexpr uintptr_t kCopyOutOtaCodecConfigOffset =
     bluetooth_jni_profile::kCopyOutOtaCodecConfigOffset;
 constexpr uintptr_t kExpectedEncoderTableOffset =
@@ -148,93 +162,7 @@ struct EncoderState {
   bool ready;
 };
 
-struct LoadedLibrary {
-  uintptr_t base;
-  const ElfW(Phdr)* phdrs;
-  size_t phnum;
-  bool build_id_matches;
-};
-
 EncoderState g_encoder{};
-LoadedLibrary g_bluetooth{};
-
-uintptr_t align4(uintptr_t value) { return (value + 3U) & ~uintptr_t{3U}; }
-
-bool note_has_expected_build_id(uintptr_t segment, size_t size) {
-  uintptr_t cursor = segment;
-  const uintptr_t end = segment + size;
-  while (cursor + sizeof(ElfW(Nhdr)) <= end) {
-    const auto* note = reinterpret_cast<const ElfW(Nhdr)*>(cursor);
-    cursor += sizeof(*note);
-    const uintptr_t name = cursor;
-    cursor = align4(cursor + note->n_namesz);
-    const uintptr_t desc = cursor;
-    cursor = align4(cursor + note->n_descsz);
-    if (cursor > end) return false;
-    if (note->n_type == NT_GNU_BUILD_ID && note->n_namesz >= 3 &&
-        std::memcmp(reinterpret_cast<const void*>(name), "GNU", 3) == 0 &&
-        note->n_descsz == sizeof(kExpectedBuildId) &&
-        std::memcmp(reinterpret_cast<const void*>(desc), kExpectedBuildId,
-                    sizeof(kExpectedBuildId)) == 0) {
-      return true;
-    }
-  }
-  return false;
-}
-
-int find_bluetooth_library(dl_phdr_info* info, size_t, void* data) {
-  if (info->dlpi_name == nullptr ||
-      std::strstr(info->dlpi_name, "/libbluetooth_jni.so") == nullptr) {
-    return 0;
-  }
-  auto* loaded = static_cast<LoadedLibrary*>(data);
-  loaded->base = static_cast<uintptr_t>(info->dlpi_addr);
-  loaded->phdrs = info->dlpi_phdr;
-  loaded->phnum = info->dlpi_phnum;
-  for (size_t i = 0; i < loaded->phnum; ++i) {
-    const ElfW(Phdr)& phdr = loaded->phdrs[i];
-    if (phdr.p_type == PT_NOTE &&
-        note_has_expected_build_id(loaded->base + phdr.p_vaddr, phdr.p_memsz)) {
-      loaded->build_id_matches = true;
-      break;
-    }
-  }
-  return 1;
-}
-
-bool is_executable_address(uintptr_t address) {
-  for (size_t i = 0; i < g_bluetooth.phnum; ++i) {
-    const ElfW(Phdr)& phdr = g_bluetooth.phdrs[i];
-    if (phdr.p_type != PT_LOAD || (phdr.p_flags & PF_X) == 0) continue;
-    const uintptr_t begin = g_bluetooth.base + phdr.p_vaddr;
-    if (address >= begin && address < begin + phdr.p_memsz) return true;
-  }
-  return false;
-}
-
-bool is_read_only_data_range(uintptr_t address, size_t size) {
-  if (size == 0 || address > UINTPTR_MAX - size) return false;
-  const uintptr_t range_end = address + size;
-  for (size_t i = 0; i < g_bluetooth.phnum; ++i) {
-    const ElfW(Phdr)& phdr = g_bluetooth.phdrs[i];
-    const bool is_read_only_load =
-        phdr.p_type == PT_LOAD && (phdr.p_flags & PF_R) != 0 &&
-        (phdr.p_flags & (PF_W | PF_X)) == 0;
-    const bool is_relro = phdr.p_type == PT_GNU_RELRO;
-    if (!is_read_only_load && !is_relro) {
-      continue;
-    }
-    const uintptr_t begin = g_bluetooth.base + phdr.p_vaddr;
-    const uintptr_t end = begin + phdr.p_memsz;
-    if (address >= begin && range_end <= end) return true;
-  }
-  return false;
-}
-
-bool bytes_equal(uintptr_t address, const uint8_t* expected, size_t size) {
-  return is_executable_address(address) &&
-         std::memcmp(reinterpret_cast<const void*>(address), expected, size) == 0;
-}
 
 bool is_empty_encoder_table(const EncoderInterface* table) {
   constexpr uint8_t kReturnOnly[] = {0x5f, 0x24, 0x03, 0xd5, 0xc0, 0x03, 0x5f, 0xd6};
@@ -248,29 +176,30 @@ bool is_empty_encoder_table(const EncoderInterface* table) {
   const uintptr_t interval = reinterpret_cast<uintptr_t>(table->get_encoder_interval_ms);
   const uintptr_t frame_size = reinterpret_cast<uintptr_t>(table->get_effective_frame_size);
   const uintptr_t send = reinterpret_cast<uintptr_t>(table->send_frames);
-  return bytes_equal(cleanup, kReturnOnly, sizeof(kReturnOnly)) &&
-         bytes_equal(reset, kReturnOnly, sizeof(kReturnOnly)) &&
-         bytes_equal(flush, kReturnOnly, sizeof(kReturnOnly)) &&
-         bytes_equal(interval, kInterval20, sizeof(kInterval20)) &&
-         bytes_equal(frame_size, kFrameSizeZero, sizeof(kFrameSizeZero)) &&
-         bytes_equal(send, kReturnOnly, sizeof(kReturnOnly)) &&
-         is_executable_address(reinterpret_cast<uintptr_t>(table->encoder_init)) &&
-         is_executable_address(reinterpret_cast<uintptr_t>(table->set_transmit_queue_length));
+  return donor::BytesEqual(cleanup, kReturnOnly, sizeof(kReturnOnly)) &&
+         donor::BytesEqual(reset, kReturnOnly, sizeof(kReturnOnly)) &&
+         donor::BytesEqual(flush, kReturnOnly, sizeof(kReturnOnly)) &&
+         donor::BytesEqual(interval, kInterval20, sizeof(kInterval20)) &&
+         donor::BytesEqual(frame_size, kFrameSizeZero, sizeof(kFrameSizeZero)) &&
+         donor::BytesEqual(send, kReturnOnly, sizeof(kReturnOnly)) &&
+         donor::IsExecutable(reinterpret_cast<uintptr_t>(table->encoder_init)) &&
+         donor::IsExecutable(reinterpret_cast<uintptr_t>(table->set_transmit_queue_length));
 }
 
 EncoderInterface* find_empty_encoder_table() {
-  auto* expected = reinterpret_cast<EncoderInterface*>(g_bluetooth.base +
-                                                       kExpectedEncoderTableOffset);
+  const donor::Image& image = donor::Get();
+  auto* expected = reinterpret_cast<EncoderInterface*>(
+      donor::Resolve(kExpectedEncoderTableOffset));
   if (is_empty_encoder_table(expected)) return expected;
 
-  for (size_t i = 0; i < g_bluetooth.phnum; ++i) {
-    const ElfW(Phdr)& phdr = g_bluetooth.phdrs[i];
+  for (size_t i = 0; i < image.phnum; ++i) {
+    const ElfW(Phdr)& phdr = image.phdrs[i];
     if (phdr.p_type != PT_LOAD || (phdr.p_flags & PF_R) == 0 ||
         (phdr.p_flags & PF_X) != 0 || phdr.p_memsz < sizeof(EncoderInterface)) {
       continue;
     }
-    uintptr_t cursor = (g_bluetooth.base + phdr.p_vaddr + 7U) & ~uintptr_t{7U};
-    const uintptr_t end = g_bluetooth.base + phdr.p_vaddr + phdr.p_memsz -
+    uintptr_t cursor = (image.base + phdr.p_vaddr + 7U) & ~uintptr_t{7U};
+    const uintptr_t end = image.base + phdr.p_vaddr + phdr.p_memsz -
                           sizeof(EncoderInterface);
     for (; cursor <= end; cursor += sizeof(void*)) {
       auto* candidate = reinterpret_cast<EncoderInterface*>(cursor);
@@ -376,8 +305,8 @@ void encoder_init(const EncoderPeerParams* peer, void* codec_config, ReadCallbac
   uint8_t ota[kXiaomiOtaCodecInfoSize]{};
   using CopyOutOtaCodecConfig = bool (*)(void*, uint8_t*);
   const uintptr_t copy_out_address =
-      g_bluetooth.base + kCopyOutOtaCodecConfigOffset;
-  if (!is_executable_address(copy_out_address)) {
+      donor::Resolve(kCopyOutOtaCodecConfigOffset);
+  if (!donor::IsExecutable(copy_out_address)) {
     LOGE("LHDCv5 OTA copy function is outside executable mappings");
     return;
   }
@@ -531,9 +460,394 @@ void send_frames(uint64_t timestamp_us) {
 
 void set_transmit_queue_length(size_t length) { g_encoder.transmit_queue_length = length; }
 
+extern "C" {
+extern const uint32_t le_pcm_stub[], le_pcm_end[], le_pcm_return[], le_pcm_helper[];
+}
+
+// Experimental per-stream limit on ISO packets in the controller, read when a
+// new Bluetooth process starts. Unset or invalid means no limit.
+uint32_t iso_in_flight_cap() {
+  char value[PROP_VALUE_MAX] = {};
+  if (__system_property_get("bluetooth.marble.iso_max_inflight", value) <= 0) return 0;
+  char* end = nullptr;
+  const unsigned long cap = std::strtoul(value, &end, 10);
+  if (end == value || *end != '\0' || cap > 255) {
+    LOGW("ignoring invalid bluetooth.marble.iso_max_inflight=%s", value);
+    return 0;
+  }
+  return static_cast<uint32_t>(cap);
+}
+
+// Every audited function behind a hook still matches the profile.
+template <typename Guards>
+bool guards_match(const Guards& guards) {
+  for (const auto& guard : guards) {
+    if (!donor::GuardMatches(guard.va, guard.bytes, guard.size)) return false;
+  }
+  return true;
+}
+
+LHDC_DECLARE_HOOK(le_audio_interval);
+
+bool install_le_audio_interval_patch() {
+  if (!bluetooth_jni_profile::kLeAudioIntervalSupported) {
+    LOGW("LE Audio interval structure is not verified for this build; leaving it unchanged");
+    return false;
+  }
+  if (!donor::Matches() || !lhdc_patch_guard::AllowInstall()) return false;
+
+  const uintptr_t encoder = donor::Resolve(bluetooth_jni_profile::kLeAudioEncoderHookVa);
+  const uintptr_t decoder = donor::Resolve(bluetooth_jni_profile::kLeAudioDecoderHookVa);
+  constexpr uint32_t kEncoderCompare = bluetooth_jni_profile::kLeAudioEncoderOriginal;
+  constexpr uint32_t kDecoderCompare = bluetooth_jni_profile::kLeAudioDecoderOriginal;
+  const uintptr_t block = donor::Resolve(bluetooth_jni_profile::kLeAudioBlockVa);
+  if (!donor::IsExecutable(block) ||
+      !donor::IsExecutable(block + sizeof(bluetooth_jni_profile::kLeAudioExpectedBlock) - 1) ||
+      !donor::IsExecutable(encoder) || !donor::IsExecutable(decoder) ||
+      std::memcmp(reinterpret_cast<const void*>(block),
+                  bluetooth_jni_profile::kLeAudioExpectedBlock,
+                  sizeof(bluetooth_jni_profile::kLeAudioExpectedBlock)) != 0 ||
+      std::memcmp(reinterpret_cast<const void*>(encoder), &kEncoderCompare, 4) != 0 ||
+      std::memcmp(reinterpret_cast<const void*>(decoder), &kDecoderCompare, 4) != 0) {
+    LOGE("LE Audio hook instructions differ from the generated stock profile");
+    return false;
+  }
+  size_t page_size = 0;
+  auto* page = static_cast<uint8_t*>(hook::AllocateTrampoline(encoder, &page_size));
+  if (page == nullptr) {
+    LOGE("no free page within range of the LE Audio hooks");
+    return false;
+  }
+  const size_t stub_size = hook::ContextStubSize();
+  const size_t decoder_offset = (stub_size + 7U) & ~size_t{7U};
+  const uintptr_t success = donor::Resolve(bluetooth_jni_profile::kLeAudioSuccessVa);
+  const uintptr_t encoder_targets[] = {
+      success, donor::Resolve(bluetooth_jni_profile::kLeAudioEncoderSixVa),
+      donor::Resolve(bluetooth_jni_profile::kLeAudioEncoderFailureVa)};
+  const uintptr_t decoder_targets[] = {
+      success, donor::Resolve(bluetooth_jni_profile::kLeAudioDecoderSixVa),
+      donor::Resolve(bluetooth_jni_profile::kLeAudioDecoderFailureVa)};
+  uint32_t branches[2] = {};
+  const bool ready =
+      decoder_offset <= page_size && stub_size <= page_size - decoder_offset &&
+      hook::RelocateContextStub(page, page_size, 0, &le_audio_encoder_interval,
+                                encoder_targets, 3) &&
+      hook::RelocateContextStub(page, page_size, decoder_offset,
+                                &le_audio_decoder_interval, decoder_targets, 3) &&
+      hook::BranchInstruction(encoder, reinterpret_cast<uintptr_t>(page), &branches[0]) &&
+      hook::BranchInstruction(decoder, reinterpret_cast<uintptr_t>(page + decoder_offset),
+                              &branches[1]);
+  if (!ready || !hook::PublishTrampoline(page, page_size, decoder_offset + stub_size)) {
+    LOGE("LE Audio trampoline relocation or executable protection failed");
+    hook::ReleaseTrampoline(page, page_size);
+    return false;
+  }
+  // Constructor runs before JNI_OnLoad. Only the two audited CMP instructions
+  // are replaced; the other formats still run stock code.
+  const hook::SiteEdit edits[] = {{encoder, branches[0], kEncoderCompare},
+                                  {decoder, branches[1], kDecoderCompare}};
+  if (hook::PatchInstructions(edits, 2) != hook::PatchStatus::kInstalled) {
+    LOGE("LE Audio hooks could not be written; leaving stock code");
+    hook::ReleaseTrampoline(page, page_size);
+    return false;
+  }
+  LOGI("LE Audio interval validation installed for coding_format=0");
+  return true;
+}
+
+void cancel_connected_le_background(uint8_t client, const le_gatt::Address& address,
+                                    bool direct) {
+  const auto mark = reinterpret_cast<le_gatt::Remove>(
+      donor::Resolve(bluetooth_jni_profile::kLeGattHoldMark));
+  const auto remove = reinterpret_cast<le_gatt::RemoveBackground>(
+      donor::Resolve(bluetooth_jni_profile::kLeGattHoldRemove));
+  le_gatt::CancelConnectedBackground(client, address, direct, mark, remove);
+}
+
+#ifdef LE_MIC_PAIR
+LHDC_DECLARE_HOOK(le_mic_pair);
+static_assert(bluetooth_jni_profile::kLeMicSite != 0, "unverified dual microphone ABI");
+
+bool install_le_mic_pair_patch() {
+  using namespace bluetooth_jni_profile;
+  if (!donor::Matches() || !lhdc_patch_guard::AllowInstall()) return false;
+  if (!guards_match(kLeMicGuards)) {
+    LOGE("LE microphone pairing code differs from the verified profile");
+    return false;
+  }
+  const uintptr_t site = donor::Resolve(kLeMicSite);
+  const uintptr_t targets[] = {site + 4, donor::Resolve(kLeMicMismatch)};
+  size_t size = 0;
+  auto* page = static_cast<uint8_t*>(hook::AllocateTrampoline(site, &size));
+  if (!page) return false;
+  hook::SiteEdit edit{site, 0, kLeMicOriginal};
+  if (!hook::RelocateContextStub(page, size, 0, &le_mic::SelectFrame, targets, 2) ||
+      !hook::BranchInstruction(site, reinterpret_cast<uintptr_t>(page), &edit.replacement) ||
+      !hook::PublishTrampoline(page, size, hook::ContextStubSize()) ||
+      hook::PatchInstructions(&edit, 1) != hook::PatchStatus::kInstalled) {
+    hook::ReleaseTrampoline(page, size);
+    LOGE("LE microphone timestamp branch unchanged");
+    return false;
+  }
+  LOGI("LE microphone timestamp pairing installed");
+  return true;
+}
+#endif
+
+LHDC_DECLARE_HOOK(le_gatt_hold);
+
+bool install_le_gatt_hold_patch() {
+  if (!bluetooth_jni_profile::kLeGattHoldSupported || !donor::Matches() ||
+      !lhdc_patch_guard::AllowInstall()) return false;
+  if (!guards_match(bluetooth_jni_profile::kLeGattHoldGuards)) {
+    LOGE("LE GATT hold layout differs from audited build; leaving stock code");
+    return false;
+  }
+  const uintptr_t table = donor::Resolve(bluetooth_jni_profile::kLeGattSwitchVa);
+  constexpr auto& expected = bluetooth_jni_profile::kLeGattSwitchBytes;
+  if (!donor::IsReadOnlyData(table, sizeof(expected)) ||
+      std::memcmp(reinterpret_cast<const void*>(table), expected, sizeof(expected)) != 0) {
+    LOGE("LE GATT switch table differs from audited build; leaving stock code");
+    return false;
+  }
+  if (!hook::InstallCallRedirect(donor::Resolve(bluetooth_jni_profile::kLeGattHoldSite),
+                                 bluetooth_jni_profile::kLeGattHoldOriginal,
+                                 reinterpret_cast<uintptr_t>(&cancel_connected_le_background))) {
+    LOGE("LE GATT hold call could not be redirected; leaving stock code");
+    return false;
+  }
+  LOGI("LE Audio connected GATT hold preserved while cancelling background registration");
+  return true;
+}
+
+LHDC_DECLARE_HOOK(le_pcm);
+
+bool install_le_pcm_patch() {
+  if (!bluetooth_jni_profile::kLePcmSupported || !donor::Matches() ||
+      !lhdc_patch_guard::AllowInstall()) return false;
+  if (!guards_match(bluetooth_jni_profile::kLePcmGuards)) {
+    LOGE("PCM session ABI differs from audited build; leaving stock code");
+    return false;
+  }
+  const uintptr_t first = donor::Resolve(bluetooth_jni_profile::kLePcmSites[0]);
+  const uintptr_t second = donor::Resolve(bluetooth_jni_profile::kLePcmSites[1]);
+  size_t page_size = 0;
+  auto* page = static_cast<uint8_t*>(hook::AllocateTrampoline(first, &page_size));
+  if (!page) return false;
+  const size_t stub_size = reinterpret_cast<uintptr_t>(le_pcm_end) -
+                           reinterpret_cast<uintptr_t>(le_pcm_stub);
+  const size_t ret = reinterpret_cast<uintptr_t>(le_pcm_return) -
+                     reinterpret_cast<uintptr_t>(le_pcm_stub);
+  const size_t helper = reinterpret_cast<uintptr_t>(le_pcm_helper) -
+                        reinterpret_cast<uintptr_t>(le_pcm_stub);
+  const uintptr_t helper_address = reinterpret_cast<uintptr_t>(&le_pcm_initialize);
+  uint32_t branches[2] = {};
+  // The second copy inherits the first copy's alignment, so the literal slot
+  // stays 8-byte aligned only while the stub size is a multiple of eight.
+  bool ready = helper % 8 == 0 && stub_size % 8 == 0 &&
+               helper + sizeof(helper_address) <= stub_size && stub_size &&
+               stub_size <= page_size / 2 && ret < stub_size && ret % 4 == 0;
+  for (size_t i = 0; ready && i < 2; ++i) {
+    auto* stub = reinterpret_cast<uint32_t*>(page + i * stub_size);
+    std::memcpy(stub, le_pcm_stub, stub_size);
+    std::memcpy(reinterpret_cast<uint8_t*>(stub) + helper, &helper_address,
+                sizeof(helper_address));
+    const uintptr_t site = i ? second : first;
+    ready = stub[ret / 4] == 0x14000000U &&
+        hook::BranchInstruction(reinterpret_cast<uintptr_t>(stub) + ret, site + 4,
+                           &stub[ret / 4]) &&
+        hook::BranchInstruction(site, reinterpret_cast<uintptr_t>(stub), &branches[i]);
+  }
+  if (!ready || !hook::PublishTrampoline(page, page_size, 2 * stub_size)) {
+    hook::ReleaseTrampoline(page, page_size);
+    return false;
+  }
+  constexpr uint32_t kOriginalCall = 0xd63f0100U;  // blr x8
+  const hook::SiteEdit edits[] = {{first, branches[0], kOriginalCall},
+                                  {second, branches[1], kOriginalCall}};
+  if (hook::PatchInstructions(edits, 2) != hook::PatchStatus::kInstalled) {
+    hook::ReleaseTrampoline(page, page_size);
+    return false;
+  }
+  LOGI("LE PCM encoder input follows saved software session (16/24-bit)");
+  return true;
+}
+
+extern "C" {
+extern const uint32_t iso_complete_stub[], iso_complete_end[], iso_complete_return[],
+    iso_complete_helper[];
+extern const uint32_t iso_disconnect_stub[], iso_disconnect_end[], iso_disconnect_return[],
+    iso_disconnect_helper[];
+}
+
+LHDC_DECLARE_HOOK(iso_credit);
+LHDC_DECLARE_HOOK(iso_settlement);
+
+bool install_iso_credit_patch() {
+  using namespace bluetooth_jni_profile;
+  if (!kIsoCreditsSupported) {
+    LOGW("ISO credit layout is not audited for this build; leaving it unchanged");
+    return false;
+  }
+  if (!donor::Matches() || !lhdc_patch_guard::AllowInstall()) return false;
+  if (!guards_match(kIsoCreditGuards)) {
+    LOGE("ISO credit instructions differ from audited stock");
+    return false;
+  }
+
+  const uintptr_t send_site = donor::Resolve(kIsoCreditHookVa);
+  size_t page_size = 0;
+  auto* page = static_cast<uint8_t*>(hook::AllocateTrampoline(send_site, &page_size));
+  if (page == nullptr) {
+    LOGE("no free page within range of the ISO credit hooks");
+    return false;
+  }
+  const uintptr_t targets[] = {donor::Resolve(kIsoCreditSuccessVa),
+                               donor::Resolve(kIsoCreditFailureVa)};
+  const size_t slot_size = (page_size / 3) & ~size_t{7};
+  hook::SiteEdit edits[] = {
+      {send_site, 0, kIsoCreditHookOriginal},
+      {donor::Resolve(kIsoCreditCompleteHookVa), 0, kIsoCreditCompleteOriginal},
+      {donor::Resolve(kIsoCreditDisconnectHookVa), 0, kIsoCreditDisconnectOriginal},
+  };
+  bool ready = hook::RelocateContextStub(page, slot_size, 0, &iso_credit_reserve, targets, 2) &&
+      hook::BranchInstruction(send_site, reinterpret_cast<uintptr_t>(page), &edits[0].replacement);
+  const struct Stub {
+    uintptr_t continuation, helper;
+    const uint32_t *begin, *end, *ret, *literal;
+  } settlement[] = {
+      {donor::Resolve(kIsoCreditCompleteReturnVa), reinterpret_cast<uintptr_t>(&iso_complete_credits),
+       iso_complete_stub, iso_complete_end, iso_complete_return, iso_complete_helper},
+      {donor::Resolve(kIsoCreditDisconnectReturnVa), reinterpret_cast<uintptr_t>(&iso_disconnect_credits),
+       iso_disconnect_stub, iso_disconnect_end, iso_disconnect_return, iso_disconnect_helper},
+  };
+  for (size_t i = 0; i < 2 && ready; ++i) {
+    const auto& stub = settlement[i];
+    const auto begin = reinterpret_cast<uintptr_t>(stub.begin);
+    const size_t bytes = reinterpret_cast<uintptr_t>(stub.end) - begin;
+    const size_t ret = reinterpret_cast<uintptr_t>(stub.ret) - begin;
+    const size_t literal = reinterpret_cast<uintptr_t>(stub.literal) - begin;
+    ready = bytes && bytes <= slot_size && ret % 4 == 0 && ret + 4 <= bytes &&
+            literal % 8 == 0 && literal + sizeof(stub.helper) <= bytes;
+    if (!ready) break;
+    auto* output = page + (i + 1) * slot_size;
+    std::memcpy(output, stub.begin, bytes);
+    std::memcpy(output + literal, &stub.helper, sizeof(stub.helper));
+    auto* branch = reinterpret_cast<uint32_t*>(output + ret);
+    auto& edit = edits[i + 1];
+    ready = *branch == 0x14000000U &&
+        hook::BranchInstruction(reinterpret_cast<uintptr_t>(branch), stub.continuation, branch) &&
+        hook::BranchInstruction(edit.address, reinterpret_cast<uintptr_t>(output), &edit.replacement);
+  }
+  if (!ready || !hook::PublishTrampoline(page, page_size, 3 * slot_size)) {
+    LOGE("ISO credit trampoline relocation or protection failed");
+    hook::ReleaseTrampoline(page, page_size);
+    return false;
+  }
+
+  // The constructor runs before streams exist. Reservation and both settlement
+  // paths must change together. These three sites can span three 4 KiB pages.
+  const uint32_t cap = iso_in_flight_cap();
+  iso_credit::SetInFlightCap(cap);
+  if (hook::PatchInstructions(edits, 3, 3) != hook::PatchStatus::kInstalled) {
+    LOGE("ISO credit hooks could not be installed; leaving stock accounting");
+    hook::ReleaseTrampoline(page, page_size);
+    return false;
+  }
+  LOGI("ISO credits reserved per HCI packet (including SDU header)");
+  LOGI("ISO completion and disconnect settle only outstanding stream credits");
+  if (cap != 0) LOGI("ISO packets in flight capped at %u per stream", cap);
+  return true;
+}
+
+LHDC_DECLARE_HOOK(encoder_v5);
+
+LHDC_DECLARE_HOOK(le_phase_shift);
+
+bool install_le_phase_shift_patch() {
+  if (!bluetooth_jni_profile::kLePhaseSupported) {
+    LOGW("LE send timer layout is not audited for this build; leaving it unchanged");
+    return false;
+  }
+  if (!donor::Matches() || !lhdc_patch_guard::AllowInstall()) return false;
+  const uint32_t shift = le_phase_shift::ReadRequestedShift();
+  const bool automatic = le_phase_shift::ReadAutomatic();
+  if (shift == 0 && !automatic) return false;
+  if (!guards_match(bluetooth_jni_profile::kLePhaseGuards)) {
+    LOGE("LE send timer differs from the audited build; leaving stock timing");
+    return false;
+  }
+  const struct {
+    uintptr_t site;
+    uint32_t original;
+    hook::Handler handler;
+  } hooks[] = {
+      {donor::Resolve(bluetooth_jni_profile::kLePhaseStartVa),
+       bluetooth_jni_profile::kLePhaseStartOriginal, &le_phase_timer_started},
+      {donor::Resolve(bluetooth_jni_profile::kLePhaseStopVa),
+       bluetooth_jni_profile::kLePhaseStopOriginal, &le_phase_timer_stopped},
+      {donor::Resolve(bluetooth_jni_profile::kLePhaseTickVa),
+       bluetooth_jni_profile::kLePhaseTickOriginal, &le_phase_next_tick},
+  };
+  constexpr size_t kCount = sizeof(hooks) / sizeof(hooks[0]);
+  const size_t stub_size = hook::ContextStubSize();
+  const size_t stride = (stub_size + 7U) & ~size_t{7U};
+  // The three sites are far apart, so each takes a page near its own site.
+  uint8_t* pages[kCount] = {};
+  size_t page_sizes[kCount] = {};
+  hook::SiteEdit edits[kCount] = {};
+  bool ready = true;
+  for (size_t i = 0; i < kCount && ready; ++i) {
+    pages[i] = static_cast<uint8_t*>(
+        hook::AllocateTrampoline(hooks[i].site, &page_sizes[i]));
+    if (pages[i] == nullptr) {
+      ready = false;
+      break;
+    }
+    const uintptr_t resume = hooks[i].site + 4;
+    ready = stride <= page_sizes[i] &&
+            hook::RelocateContextStub(pages[i], page_sizes[i], 0,
+                                      hooks[i].handler, &resume, 1) &&
+            hook::PublishTrampoline(pages[i], page_sizes[i], stub_size) &&
+            hook::BranchInstruction(hooks[i].site,
+                                    reinterpret_cast<uintptr_t>(pages[i]),
+                                    &edits[i].replacement);
+    edits[i].address = hooks[i].site;
+    edits[i].original = hooks[i].original;
+  }
+  // The three must go live together: the tick hook alone would shift a timer
+  // nobody registered, and the start hook alone would register for nothing.
+  if (ready) {
+    ready = hook::PatchInstructions(&edits[0], 1) == hook::PatchStatus::kInstalled;
+    for (size_t i = 1; i < kCount && ready; ++i) {
+      ready = hook::PatchInstructions(&edits[i], 1) == hook::PatchStatus::kInstalled;
+      if (!ready) {
+        // Undo the ones already live by writing their originals back.
+        for (size_t done = 0; done < i; ++done) {
+          hook::SiteEdit undo{edits[done].address, edits[done].original,
+                              edits[done].replacement};
+          hook::PatchInstructions(&undo, 1);
+        }
+      }
+    }
+  }
+  if (!ready) {
+    LOGE("LE send timer hooks could not be installed; leaving stock timing");
+    for (size_t i = 0; i < kCount; ++i) {
+      if (pages[i] != nullptr) hook::ReleaseTrampoline(pages[i], page_sizes[i]);
+    }
+    return false;
+  }
+  le_phase_shift::SetRequestedShift(shift);
+  le_phase_shift::SetAutomatic(automatic);
+  LOGI(automatic ? "LE send timer will hunt for a phase, starting at %u us"
+                 : "LE send timer will be slid %u us later",
+       shift);
+  return true;
+}
+
 bool install_encoder_interface() {
-  dl_iterate_phdr(find_bluetooth_library, &g_bluetooth);
-  if (g_bluetooth.base == 0 || !g_bluetooth.build_id_matches) {
+  if (!donor::Matches()) {
     LOGE("unsupported libbluetooth_jni build; patch not installed");
     return false;
   }
@@ -543,7 +857,7 @@ bool install_encoder_interface() {
     LOGE("LHDCv5 empty encoder table was not found");
     return false;
   }
-  if (!is_read_only_data_range(reinterpret_cast<uintptr_t>(table),
+  if (!donor::IsReadOnlyData(reinterpret_cast<uintptr_t>(table),
                                sizeof(*table))) {
     LOGE("LHDCv5 encoder table is outside a read-only or RELRO mapping");
     return false;
@@ -553,39 +867,50 @@ bool install_encoder_interface() {
       get_encoder_interval_ms, get_effective_frame_size, send_frames,
       set_transmit_queue_length,
   };
-  const long page_size = sysconf(_SC_PAGESIZE);
-  if (page_size <= 0) {
-    LOGE("cannot determine page size");
-    return false;
-  }
-  const uintptr_t page_mask = static_cast<uintptr_t>(page_size - 1);
-  const uintptr_t page_begin =
-      reinterpret_cast<uintptr_t>(table) & ~page_mask;
-  const uintptr_t page_end =
-      (reinterpret_cast<uintptr_t>(table) + sizeof(*table) + page_mask) &
-      ~page_mask;
-  const size_t protection_size = page_end - page_begin;
-  if (mprotect(reinterpret_cast<void*>(page_begin), protection_size,
-               PROT_READ | PROT_WRITE) != 0) {
-    LOGE("cannot make encoder table writable");
-    return false;
-  }
-  const EncoderInterface original = *table;
-  std::memcpy(table, &replacement, sizeof(replacement));
-  if (mprotect(reinterpret_cast<void*>(page_begin), protection_size,
-               PROT_READ) != 0) {
-    LOGE("cannot restore read-only protection on the encoder table");
-    std::memcpy(table, &original, sizeof(original));
-    if (mprotect(reinterpret_cast<void*>(page_begin), protection_size,
-                 PROT_READ) != 0) {
-      LOGE("cannot restore read-only protection after rolling back the table");
-    }
-    return false;
+  switch (hook::ReplaceTable(table, &replacement, sizeof(replacement))) {
+    case hook::TableStatus::kInstalled:
+      break;
+    case hook::TableStatus::kNotWritable:
+      LOGE("cannot make the encoder table writable");
+      return false;
+    case hook::TableStatus::kRolledBack:
+      LOGE("cannot restore read-only protection on the encoder table");
+      return false;
+    case hook::TableStatus::kRolledBackUnprotected:
+      LOGE("cannot restore read-only protection after rolling back the encoder table");
+      return false;
   }
   LOGI("Native LHDCv5 encoder interface installed");
   return true;
 }
 
-__attribute__((constructor)) void initialize_patch() { install_encoder_interface(); }
+// How many sends a phase measurement averages over. Shorter follows the
+// timer being moved; longer settles.
+uint32_t le_phase_report_window() {
+  char value[PROP_VALUE_MAX] = {};
+  if (__system_property_get("bluetooth.marble.le_phase_window", value) <= 0) {
+    return 0;
+  }
+  char* end = nullptr;
+  const unsigned long samples = std::strtoul(value, &end, 10);
+  if (end == value || *end != '\0' || samples > 100000) {
+    LOGW("ignoring invalid bluetooth.marble.le_phase_window=%s", value);
+    return 0;
+  }
+  return static_cast<uint32_t>(samples);
+}
+
+__attribute__((constructor)) void initialize_patch() {
+  le_phase::SetReportWindow(le_phase_report_window());
+  install_encoder_interface();
+  install_le_audio_interval_patch();
+  install_iso_credit_patch();
+  install_le_pcm_patch();
+  install_le_gatt_hold_patch();
+#ifdef LE_MIC_PAIR
+  install_le_mic_pair_patch();
+#endif
+  install_le_phase_shift_patch();
+}
 
 }  // namespace

@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Convert marble's QTI A2DP policy to the standard Bluetooth software HAL."""
+"""Move marble's QTI A2DP software policy to the standard Bluetooth HAL.
+
+The primary module keeps its A2DP hardware ports, limited to the codecs
+offloaded to the ADSP; everything else stays on the software encoders. The
+standard module also gains the LE Audio software ports.
+"""
 
 from __future__ import annotations
 
@@ -21,6 +26,30 @@ DEVICE_TAGS = (
     "BT A2DP Speaker",
 )
 REQUIRED_RATES = (44100, 48000, 88200, 96000, 192000)
+# LHDC keeps the software encoder for Android 17's lossless/32-bit/JAS, and
+# SBC/AAC stay on the already verified software path.
+OFFLOAD_FORMATS = ("AUDIO_FORMAT_APTX", "AUDIO_FORMAT_APTX_HD", "AUDIO_FORMAT_LDAC")
+
+# LE Audio runs on the same standard software HAL. Output follows Android 12L's
+# bluetooth_audio_policy_configuration_7_0.xml; the input port follows its
+# Android 13 successor, which the 12L HAL already serves.
+LE_AUDIO_MIX_PORTS = (("le audio output", "source"), ("le audio input", "sink"))
+LE_AUDIO_DEVICE_PORTS = (
+    ("BLE Headset Out", "AUDIO_DEVICE_OUT_BLE_HEADSET", "sink"),
+    ("BLE Speaker Out", "AUDIO_DEVICE_OUT_BLE_SPEAKER", "sink"),
+    ("BLE Headset In", "AUDIO_DEVICE_IN_BLE_HEADSET", "source"),
+)
+LE_AUDIO_ROUTES = (
+    ("BLE Headset Out", "le audio output"),
+    ("BLE Speaker Out", "le audio output"),
+    ("le audio input", "BLE Headset In"),
+)
+LE_AUDIO_FORMATS = (
+    "AUDIO_FORMAT_PCM_16_BIT",
+    "AUDIO_FORMAT_PCM_24_BIT_PACKED",
+    "AUDIO_FORMAT_PCM_32_BIT",
+)
+LE_AUDIO_RATES = "8000 16000 24000 32000 44100 48000"
 
 # How long AudioPolicy mutes a codec switch. Undeclared it falls back to four
 # times the output latency, which here is the headset's own playback delay:
@@ -67,7 +96,6 @@ def validate_xml(text: str, source: Path, *, allow_legacy: bool) -> None:
     is_legacy = bool(legacy_modules)
     module = (legacy_modules or standard_modules)[0]
     primary = primary_modules[0]
-    expected_primary_entries = 1 if is_legacy else 0
 
     for device_type, device_tag in zip(DEVICE_TYPES, DEVICE_TAGS):
         primary_ports = [
@@ -78,16 +106,20 @@ def validate_xml(text: str, source: Path, *, allow_legacy: bool) -> None:
         primary_routes = [
             node for node in primary.iter("route") if node.get("sink") == device_tag
         ]
-        if len(primary_ports) != expected_primary_entries:
-            fail(
-                f"expected {expected_primary_entries} primary {device_type} ports, "
-                f"found {len(primary_ports)}"
-            )
-        if len(primary_routes) != expected_primary_entries:
-            fail(
-                f"expected {expected_primary_entries} primary {device_tag} routes, "
-                f"found {len(primary_routes)}"
-            )
+        if len(primary_ports) != 1:
+            fail(f"expected 1 primary {device_type} port, found {len(primary_ports)}")
+        if len(primary_routes) != 1:
+            fail(f"expected 1 primary {device_tag} route, found {len(primary_routes)}")
+        offload_formats = primary_ports[0].get("encodedFormats", "").split()
+        if allow_legacy:
+            missing_formats = set(OFFLOAD_FORMATS) - set(offload_formats)
+            if missing_formats:
+                fail(
+                    f"primary {device_type} is missing offload formats: "
+                    f"{sorted(missing_formats)}"
+                )
+        elif offload_formats != list(OFFLOAD_FORMATS):
+            fail(f"primary {device_type} must only offload {' '.join(OFFLOAD_FORMATS)}")
 
         ports = [
             node
@@ -128,6 +160,8 @@ def validate_xml(text: str, source: Path, *, allow_legacy: bool) -> None:
         if len(module_routes) != 1:
             fail(f"expected one {device_tag} route, found {len(module_routes)}")
 
+    validate_le_audio(root, module, required=not allow_legacy)
+
     a2dp_outputs = [
         node
         for node in module.iter("mixPort")
@@ -146,6 +180,94 @@ def validate_xml(text: str, source: Path, *, allow_legacy: bool) -> None:
         )
 
 
+def validate_le_audio(root: ET.Element, module: ET.Element, *, required: bool) -> None:
+    """LE Audio ports are either all absent (stock input) or all present once."""
+    counts = [
+        len([
+            node
+            for node in module.iter("mixPort")
+            if node.get("name") == name and node.get("role") == role
+        ])
+        for name, role in LE_AUDIO_MIX_PORTS
+    ]
+    counts += [
+        len([
+            node
+            for node in module.iter("devicePort")
+            if node.get("tagName") == tag
+            and node.get("type") == device_type
+            and node.get("role") == role
+        ])
+        for tag, device_type, role in LE_AUDIO_DEVICE_PORTS
+    ]
+    counts += [
+        len([
+            node
+            for node in module.iter("route")
+            if node.get("sink") == sink and node.get("sources") == sources
+        ])
+        for sink, sources in LE_AUDIO_ROUTES
+    ]
+    allowed = ({1} if required else {0, 1})
+    if set(counts) - allowed or len(set(counts)) != 1:
+        fail(f"unexpected LE Audio ports in the bluetooth module: {counts}")
+
+    le_audio_types = {device_type for _, device_type, _ in LE_AUDIO_DEVICE_PORTS}
+    foreign = [
+        node.get("type")
+        for other in root.iter("module")
+        if other is not module
+        for node in other.iter("devicePort")
+        if node.get("type") in le_audio_types
+    ]
+    if foreign:
+        fail(f"LE Audio devices declared outside the bluetooth module: {foreign}")
+
+
+def le_audio_profiles(channel_masks: str) -> str:
+    return "".join(
+        f'                    <profile name="" format="{audio_format}"\n'
+        f'                             samplingRates="{LE_AUDIO_RATES}"\n'
+        f'                             channelMasks="{channel_masks}"/>\n'
+        for audio_format in LE_AUDIO_FORMATS
+    )
+
+
+LE_AUDIO_MIX_PORTS_XML = (
+    '                <mixPort name="le audio output" role="source">\n'
+    + le_audio_profiles("AUDIO_CHANNEL_OUT_MONO AUDIO_CHANNEL_OUT_STEREO")
+    + "                </mixPort>\n"
+    '                <mixPort name="le audio input" role="sink">\n'
+    + le_audio_profiles("AUDIO_CHANNEL_IN_MONO AUDIO_CHANNEL_IN_STEREO")
+    + "                </mixPort>\n"
+)
+LE_AUDIO_DEVICE_PORTS_XML = "".join(
+    f'                <devicePort tagName="{tag}" type="{device_type}" role="{role}"/>\n'
+    for tag, device_type, role in LE_AUDIO_DEVICE_PORTS
+)
+LE_AUDIO_ROUTES_XML = "".join(
+    f'                <route type="mix" sink="{sink}"\n'
+    f'                       sources="{sources}"/>\n'
+    for sink, sources in LE_AUDIO_ROUTES
+)
+
+
+def insert_before_closing(body: str, tag: str, addition: str) -> str:
+    matches = list(re.finditer(rf"^[ \t]*</{tag}>", body, re.MULTILINE))
+    if len(matches) != 1:
+        fail(f"expected one </{tag}> in the bluetooth module, found {len(matches)}")
+    index = matches[0].start()
+    return body[:index] + addition + body[index:]
+
+
+def patch_le_audio_ports(body: str) -> str:
+    if 'name="le audio output"' in body:
+        return body
+    body = insert_before_closing(body, "mixPorts", LE_AUDIO_MIX_PORTS_XML)
+    body = insert_before_closing(body, "devicePorts", LE_AUDIO_DEVICE_PORTS_XML)
+    return insert_before_closing(body, "routes", LE_AUDIO_ROUTES_XML)
+
+
 def module_pattern(name: str) -> re.Pattern[str]:
     return re.compile(
         rf'(<module\b(?=[^>]*\bname="{re.escape(name)}")[^>]*>)(.*?)(</module>)',
@@ -153,48 +275,32 @@ def module_pattern(name: str) -> re.Pattern[str]:
     )
 
 
-def remove_element_line(text: str, match: re.Match[str]) -> str:
-    start = match.start()
-    end = match.end()
-    line_start = text.rfind("\n", 0, start) + 1
-    if not text[line_start:start].strip():
-        start = line_start
-        if text.startswith("\r\n", end):
-            end += 2
-        elif text.startswith("\n", end):
-            end += 1
-    return text[:start] + text[end:]
-
-
-def patch_primary_module(text: str, *, remove_legacy_routes: bool) -> str:
+def patch_primary_module(text: str) -> str:
     matches = list(module_pattern("primary").finditer(text))
     if len(matches) != 1:
         fail(f"expected one textual primary module, found {len(matches)}")
-    if not remove_legacy_routes:
-        return text
 
     match = matches[0]
     body = match.group(2)
-    for device_type, device_tag in zip(DEVICE_TYPES, DEVICE_TAGS):
+    for device_type in DEVICE_TYPES:
         port_pattern = re.compile(
             rf'<devicePort\b(?=[^>]*\btype="{re.escape(device_type)}")'
-            r'(?=[^>]*\brole="sink")(?:[^>]*/>|[^>]*>.*?</devicePort>)',
+            r'(?=[^>]*\brole="sink")[^>]*>',
             re.DOTALL,
         )
         port_matches = list(port_pattern.finditer(body))
         if len(port_matches) != 1:
             fail(f"expected one textual primary {device_type}, found {len(port_matches)}")
-        body = remove_element_line(body, port_matches[0])
-
-        route_pattern = re.compile(
-            rf'<route\b(?=[^>]*\bsink="{re.escape(device_tag)}")'
-            r'(?:[^>]*/>|[^>]*>.*?</route>)',
-            re.DOTALL,
+        port_match = port_matches[0]
+        opening, count = re.subn(
+            r'(\bencodedFormats=")[^"]*(")',
+            rf'\g<1>{" ".join(OFFLOAD_FORMATS)}\g<2>',
+            port_match.group(0),
+            count=1,
         )
-        route_matches = list(route_pattern.finditer(body))
-        if len(route_matches) != 1:
-            fail(f"expected one textual primary {device_tag} route, found {len(route_matches)}")
-        body = remove_element_line(body, route_matches[0])
+        if count != 1:
+            fail(f"expected encodedFormats on primary {device_type}")
+        body = body[: port_match.start()] + opening + body[port_match.end() :]
 
     replacement = match.group(1) + body + match.group(3)
     return text[: match.start()] + replacement + text[match.end() :]
@@ -291,10 +397,11 @@ def patch_policy(text: str) -> str:
         body = body[: port_match.start()] + patched_port + body[port_match.end() :]
 
     body = patch_a2dp_mute_duration(body)
+    body = patch_le_audio_ports(body)
 
     replacement = opening + body + match.group(3)
     text = text[: match.start()] + replacement + text[match.end() :]
-    return patch_primary_module(text, remove_legacy_routes=is_legacy)
+    return patch_primary_module(text)
 
 
 def transform_policy(text: str, source: Path) -> str:

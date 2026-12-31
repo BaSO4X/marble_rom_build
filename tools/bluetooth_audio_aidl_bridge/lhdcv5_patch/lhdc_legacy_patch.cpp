@@ -9,10 +9,6 @@
 
 #include <android/log.h>
 #include <dlfcn.h>
-#include <elf.h>
-#include <link.h>
-#include <sys/mman.h>
-#include <unistd.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -21,6 +17,9 @@
 #include <cstring>
 
 #include "bluetooth_jni_profile.h"
+#include "donor_image.h"
+#include "hook_installer.h"
+#include "hook_manifest.h"
 #include "lhdc_patch_guard.h"
 
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
@@ -49,7 +48,6 @@ constexpr int kExtFunctionLarc = 1;
 constexpr int kExtFunctionJas = 3;
 
 // Derived from the ROM's own libbluetooth_jni.so at build time.
-constexpr auto& kExpectedBuildId = bluetooth_jni_profile::kBuildId;
 constexpr uintptr_t kCopyOutOtaCodecConfigOffset =
     bluetooth_jni_profile::kCopyOutOtaCodecConfigOffset;
 constexpr uintptr_t kExpectedEncoderTableOffset =
@@ -145,94 +143,8 @@ struct EncoderState {
   bool ready;
 };
 
-struct LoadedLibrary {
-  uintptr_t base;
-  const ElfW(Phdr)* phdrs;
-  size_t phnum;
-  bool build_id_matches;
-};
-
 LegacyApi g_api{};
 EncoderState g_encoder{};
-LoadedLibrary g_bluetooth{};
-
-uintptr_t align4(uintptr_t value) { return (value + 3U) & ~uintptr_t{3U}; }
-
-bool note_has_expected_build_id(uintptr_t segment, size_t size) {
-  uintptr_t cursor = segment;
-  const uintptr_t end = segment + size;
-  while (cursor + sizeof(ElfW(Nhdr)) <= end) {
-    const auto* note = reinterpret_cast<const ElfW(Nhdr)*>(cursor);
-    cursor += sizeof(*note);
-    const uintptr_t name = cursor;
-    cursor = align4(cursor + note->n_namesz);
-    const uintptr_t desc = cursor;
-    cursor = align4(cursor + note->n_descsz);
-    if (cursor > end) return false;
-    if (note->n_type == NT_GNU_BUILD_ID && note->n_namesz >= 3 &&
-        std::memcmp(reinterpret_cast<const void*>(name), "GNU", 3) == 0 &&
-        note->n_descsz == sizeof(kExpectedBuildId) &&
-        std::memcmp(reinterpret_cast<const void*>(desc), kExpectedBuildId,
-                    sizeof(kExpectedBuildId)) == 0) {
-      return true;
-    }
-  }
-  return false;
-}
-
-int find_bluetooth_library(dl_phdr_info* info, size_t, void* data) {
-  if (info->dlpi_name == nullptr ||
-      std::strstr(info->dlpi_name, "/libbluetooth_jni.so") == nullptr) {
-    return 0;
-  }
-  auto* loaded = static_cast<LoadedLibrary*>(data);
-  loaded->base = static_cast<uintptr_t>(info->dlpi_addr);
-  loaded->phdrs = info->dlpi_phdr;
-  loaded->phnum = info->dlpi_phnum;
-  for (size_t i = 0; i < loaded->phnum; ++i) {
-    const ElfW(Phdr)& phdr = loaded->phdrs[i];
-    if (phdr.p_type == PT_NOTE &&
-        note_has_expected_build_id(loaded->base + phdr.p_vaddr, phdr.p_memsz)) {
-      loaded->build_id_matches = true;
-      break;
-    }
-  }
-  return 1;
-}
-
-bool is_executable_address(uintptr_t address) {
-  for (size_t i = 0; i < g_bluetooth.phnum; ++i) {
-    const ElfW(Phdr)& phdr = g_bluetooth.phdrs[i];
-    if (phdr.p_type != PT_LOAD || (phdr.p_flags & PF_X) == 0) continue;
-    const uintptr_t begin = g_bluetooth.base + phdr.p_vaddr;
-    if (address >= begin && address < begin + phdr.p_memsz) return true;
-  }
-  return false;
-}
-
-bool is_read_only_data_range(uintptr_t address, size_t size) {
-  if (size == 0 || address > UINTPTR_MAX - size) return false;
-  const uintptr_t range_end = address + size;
-  for (size_t i = 0; i < g_bluetooth.phnum; ++i) {
-    const ElfW(Phdr)& phdr = g_bluetooth.phdrs[i];
-    const bool is_read_only_load =
-        phdr.p_type == PT_LOAD && (phdr.p_flags & PF_R) != 0 &&
-        (phdr.p_flags & (PF_W | PF_X)) == 0;
-    const bool is_relro = phdr.p_type == PT_GNU_RELRO;
-    if (!is_read_only_load && !is_relro) {
-      continue;
-    }
-    const uintptr_t begin = g_bluetooth.base + phdr.p_vaddr;
-    const uintptr_t end = begin + phdr.p_memsz;
-    if (address >= begin && range_end <= end) return true;
-  }
-  return false;
-}
-
-bool bytes_equal(uintptr_t address, const uint8_t* expected, size_t size) {
-  return is_executable_address(address) &&
-         std::memcmp(reinterpret_cast<const void*>(address), expected, size) == 0;
-}
 
 bool is_empty_encoder_table(const EncoderInterface* table) {
   constexpr uint8_t kReturnOnly[] = {0x5f, 0x24, 0x03, 0xd5, 0xc0, 0x03, 0x5f, 0xd6};
@@ -240,20 +152,20 @@ bool is_empty_encoder_table(const EncoderInterface* table) {
                                      0x80, 0x52, 0xc0, 0x03, 0x5f, 0xd6};
   constexpr uint8_t kFrameSizeZero[] = {0x5f, 0x24, 0x03, 0xd5, 0xe0, 0x03,
                                         0x1f, 0x2a, 0xc0, 0x03, 0x5f, 0xd6};
-  return bytes_equal(reinterpret_cast<uintptr_t>(table->encoder_cleanup),
+  return donor::BytesEqual(reinterpret_cast<uintptr_t>(table->encoder_cleanup),
                      kReturnOnly, sizeof(kReturnOnly)) &&
-         bytes_equal(reinterpret_cast<uintptr_t>(table->feeding_reset),
+         donor::BytesEqual(reinterpret_cast<uintptr_t>(table->feeding_reset),
                      kReturnOnly, sizeof(kReturnOnly)) &&
-         bytes_equal(reinterpret_cast<uintptr_t>(table->feeding_flush),
+         donor::BytesEqual(reinterpret_cast<uintptr_t>(table->feeding_flush),
                      kReturnOnly, sizeof(kReturnOnly)) &&
-         bytes_equal(reinterpret_cast<uintptr_t>(table->get_encoder_interval_ms),
+         donor::BytesEqual(reinterpret_cast<uintptr_t>(table->get_encoder_interval_ms),
                      kInterval20, sizeof(kInterval20)) &&
-         bytes_equal(reinterpret_cast<uintptr_t>(table->get_effective_frame_size),
+         donor::BytesEqual(reinterpret_cast<uintptr_t>(table->get_effective_frame_size),
                      kFrameSizeZero, sizeof(kFrameSizeZero)) &&
-         bytes_equal(reinterpret_cast<uintptr_t>(table->send_frames),
+         donor::BytesEqual(reinterpret_cast<uintptr_t>(table->send_frames),
                      kReturnOnly, sizeof(kReturnOnly)) &&
-         is_executable_address(reinterpret_cast<uintptr_t>(table->encoder_init)) &&
-         is_executable_address(reinterpret_cast<uintptr_t>(table->set_transmit_queue_length));
+         donor::IsExecutable(reinterpret_cast<uintptr_t>(table->encoder_init)) &&
+         donor::IsExecutable(reinterpret_cast<uintptr_t>(table->set_transmit_queue_length));
 }
 
 template <typename Function>
@@ -387,8 +299,8 @@ void encoder_init(const EncoderPeerParams* peer, void* codec_config,
   uint8_t ota[kXiaomiOtaCodecInfoSize]{};
   using CopyOutOtaCodecConfig = bool (*)(void*, uint8_t*);
   const uintptr_t copy_out_address =
-      g_bluetooth.base + kCopyOutOtaCodecConfigOffset;
-  if (!is_executable_address(copy_out_address)) {
+      donor::Resolve(kCopyOutOtaCodecConfigOffset);
+  if (!donor::IsExecutable(copy_out_address)) {
     LOGE("LHDC v3/v4 OTA copy function is outside executable mappings");
     return;
   }
@@ -552,20 +464,21 @@ void set_transmit_queue_length(size_t length) {
   }
 }
 
+LHDC_DECLARE_HOOK(encoder_v3v4);
+
 bool install_legacy_encoder_interface() {
-  dl_iterate_phdr(find_bluetooth_library, &g_bluetooth);
-  if (g_bluetooth.base == 0 || !g_bluetooth.build_id_matches) {
+  if (!donor::Matches()) {
     LOGE("unsupported libbluetooth_jni build; legacy patch not installed");
     return false;
   }
   if (!lhdc_patch_guard::AllowInstall()) return false;
   auto* table = reinterpret_cast<EncoderInterface*>(
-      g_bluetooth.base + kExpectedEncoderTableOffset);
+      donor::Resolve(kExpectedEncoderTableOffset));
   if (!is_empty_encoder_table(table)) {
     LOGE("LHDC v3/v4 empty encoder table does not match audited build");
     return false;
   }
-  if (!is_read_only_data_range(reinterpret_cast<uintptr_t>(table),
+  if (!donor::IsReadOnlyData(reinterpret_cast<uintptr_t>(table),
                                sizeof(*table))) {
     LOGE("LHDC v3/v4 encoder table is outside a read-only or RELRO mapping");
     return false;
@@ -577,34 +490,18 @@ bool install_legacy_encoder_interface() {
       get_encoder_interval_ms, get_effective_frame_size, send_frames,
       set_transmit_queue_length,
   };
-  const long page_size = sysconf(_SC_PAGESIZE);
-  if (page_size <= 0) {
-    LOGE("cannot determine page size");
-    return false;
-  }
-  const uintptr_t page_mask = static_cast<uintptr_t>(page_size - 1);
-  const uintptr_t page_begin =
-      reinterpret_cast<uintptr_t>(table) & ~page_mask;
-  const uintptr_t page_end =
-      (reinterpret_cast<uintptr_t>(table) + sizeof(*table) + page_mask) &
-      ~page_mask;
-  const size_t protection_size = page_end - page_begin;
-  if (mprotect(reinterpret_cast<void*>(page_begin), protection_size,
-               PROT_READ | PROT_WRITE) != 0) {
-    LOGE("cannot make LHDC v3/v4 encoder table writable");
-    return false;
-  }
-  const EncoderInterface original = *table;
-  std::memcpy(table, &replacement, sizeof(replacement));
-  if (mprotect(reinterpret_cast<void*>(page_begin), protection_size,
-               PROT_READ) != 0) {
-    LOGE("cannot restore read-only protection on the LHDC v3/v4 encoder table");
-    std::memcpy(table, &original, sizeof(original));
-    if (mprotect(reinterpret_cast<void*>(page_begin), protection_size,
-                 PROT_READ) != 0) {
-      LOGE("cannot restore read-only protection after rolling back the legacy table");
-    }
-    return false;
+  switch (hook::ReplaceTable(table, &replacement, sizeof(replacement))) {
+    case hook::TableStatus::kInstalled:
+      break;
+    case hook::TableStatus::kNotWritable:
+      LOGE("cannot make the LHDC v3/v4 encoder table writable");
+      return false;
+    case hook::TableStatus::kRolledBack:
+      LOGE("cannot restore read-only protection on the LHDC v3/v4 encoder table");
+      return false;
+    case hook::TableStatus::kRolledBackUnprotected:
+      LOGE("cannot restore read-only protection after rolling back the LHDC v3/v4 encoder table");
+      return false;
   }
   LOGI("LHDC v3/v4 encoder interface installed");
   return true;

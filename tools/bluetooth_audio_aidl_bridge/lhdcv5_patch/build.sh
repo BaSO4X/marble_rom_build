@@ -43,7 +43,14 @@ python3 "$script_dir/derive_profile.py" --format=header \
 output="$output_dir/liblhdcv5_native_patch.so"
 temporary=$(mktemp "$output_dir/.liblhdcv5_native_patch.so.XXXXXX")
 trap 'rm -f -- "$temporary"' EXIT
-"$compiler" \
+# The marble ROM enables this after validating the donor's pairing site.
+mic_flag=
+case ${LE_MIC_PAIR:-0} in
+  0) ;;
+  1) mic_flag=-DLE_MIC_PAIR ;;
+  *) echo 'LE_MIC_PAIR must be 0 or 1' >&2; exit 1 ;;
+esac
+"$compiler" ${mic_flag:+"$mic_flag"} \
   -std=c++17 \
   -fPIC \
   -fvisibility=hidden \
@@ -52,6 +59,7 @@ trap 'rm -f -- "$temporary"' EXIT
   -fno-exceptions \
   -fno-rtti \
   -mbranch-protection=standard \
+  -mno-outline-atomics \
   -O2 \
   -Wall \
   -Wextra \
@@ -65,6 +73,17 @@ trap 'rm -f -- "$temporary"' EXIT
   -Wl,--exclude-libs,ALL \
   "$script_dir/lhdcv5_native_patch.cpp" \
   "$script_dir/lhdc_legacy_patch.cpp" \
+  "$script_dir/donor_image.cpp" \
+  "$script_dir/hook_installer.cpp" \
+  "$script_dir/context_stub.S" \
+  "$script_dir/le_audio_interval.cpp" \
+  "$script_dir/iso_credit_reserve.cpp" \
+  "$script_dir/le_phase.cpp" \
+  "$script_dir/le_phase_shift.cpp" \
+  "$script_dir/iso_settlement_stubs.S" \
+  "$script_dir/iso_credit_settlement.cpp" \
+  "$script_dir/le_pcm_stubs.S" \
+  "$script_dir/le_pcm_input.cpp" \
   -Wl,--whole-archive "$core_archive" -Wl,--no-whole-archive \
   -llog -ldl -lm \
   -o "$temporary"
