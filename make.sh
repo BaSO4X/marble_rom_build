@@ -250,6 +250,7 @@ fi
 (set -o pipefail; curl -fsSL https://api.github.com/repos/BaSO4X/Backup/releases/tags/12t | grep -o 'https://[^"]*MiuiCamera\.apk' | xargs -r -I {} aria2c -x16 -s16 -o MiuiCamera.apk {} -d "${GITHUB_WORKSPACE}/images/product/priv-app/MiuiCamera") || { echo -e "${Red}- MiuiCamera.apk 下载失败，终止构建${NC}"; exit 1; }
 # VkPipelineCache正确生成缓存
 echo "(allow graphicsengine hwservicemanager_prop (file (read getattr map open)))" | sudo tee -a "$GITHUB_WORKSPACE"/images/system_ext/etc/selinux/system_ext_sepolicy.cil
+echo "(allow hal_graphics_composer_default vendor_displayfeature_prop (property_service (set)))" | sudo tee -a "$GITHUB_WORKSPACE"/images/vendor/etc/selinux/vendor_sepolicy.cil
 # 更换GPU驱动
 echo "开始更换GPU驱动"
 mkdir -p "$GITHUB_WORKSPACE"/images
