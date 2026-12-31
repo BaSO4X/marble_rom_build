@@ -371,10 +371,6 @@ if [ -f /sys/class/kgsl/kgsl-3d0/preemption ]; then
 fi
 EOF
 fi
-# 修补 marble 上缺失的 HWC 扩展及不支持的 STC 调光调用
-echo -e "${Red}- 修补显示库（MiHwcExtension / STC 调光）"
-sudo python3 "$GITHUB_WORKSPACE"/tools/patch_display.py \
-  "$GITHUB_WORKSPACE"/images/system_ext "$GITHUB_WORKSPACE"/images/vendor || exit 1
 End_Time 功能修复
 ### 功能修复结束
 
