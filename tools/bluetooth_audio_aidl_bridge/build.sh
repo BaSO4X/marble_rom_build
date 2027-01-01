@@ -58,7 +58,10 @@ while IFS= read -r -d '' source; do
 done < <(find "$script_dir/generated/aosp" -type f \
   \( -name '*All.cpp' -o -name 'types.cpp' \) -print0 | sort -z)
 
+sources+=("$script_dir/capture_metadata/generated/vendor/marble/bluetooth/audio/1.0/CaptureAudioPortAll.cpp"
+          "$script_dir/capture_metadata/generated/vendor/marble/bluetooth/audio/1.0/types.cpp")
 includes=(
+  -I"$script_dir/capture_metadata/generated"
   -I"$script_dir/generated/aidl/include"
   -I"$script_dir/generated/qti"
   -I"$script_dir/generated/aosp"

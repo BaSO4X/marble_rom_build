@@ -3,7 +3,7 @@ set -euo pipefail
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 repo_root=$(cd -- "$script_dir/../../.." && pwd)
-usage='Usage: build.sh baseline|pcm192 ANDROID_NDK VNDK32_ROOT PLATFORM_LIBCXX_ROOT AOSP_HARDWARE_INTERFACES_ROOT GENERATED_2_1_HEADERS LIBHARDWARE_ROOT SYSTEM_MEDIA_ROOT DEVICE_LIBRARY_DIR OUTPUT_LIBRARY'
+usage='Usage: build.sh baseline|pcm192|capture ANDROID_NDK VNDK32_ROOT PLATFORM_LIBCXX_ROOT AOSP_HARDWARE_INTERFACES_ROOT GENERATED_2_1_HEADERS LIBHARDWARE_ROOT SYSTEM_MEDIA_ROOT DEVICE_LIBRARY_DIR OUTPUT_LIBRARY'
 mode=${1:?$usage}
 android_ndk=${2:?$usage}
 vndk_root=${3:?$usage}
@@ -15,7 +15,7 @@ system_media_root=${8:?$usage}
 device_library_dir=${9:?$usage}
 output_library=${10:?$usage}
 
-if [[ "$mode" != baseline && "$mode" != pcm192 ]]; then
+if [[ "$mode" != baseline && "$mode" != pcm192 && "$mode" != capture ]]; then
   printf 'Unknown build mode: %s\n' "$mode" >&2
   exit 1
 fi
@@ -72,18 +72,20 @@ fi
 
 mkdir -p -- "$(dirname -- "$output_library")" "$source_dir" "$object_dir"
 cp -a "$aosp_session/." "$source_dir/"
-if [[ "$mode" == pcm192 ]]; then
+if [[ "$mode" == pcm192 || "$mode" == capture ]]; then
   sed -i \
     's/SampleRate::RATE_16000 | SampleRate::RATE_24000),/SampleRate::RATE_16000 | SampleRate::RATE_24000 |\n        SampleRate::RATE_192000),/' \
     "$source_dir/BluetoothAudioSupportedCodecsDB.cpp"
   sed -i \
     '/pcm_config.sampleRate != SampleRate::RATE_16000 &&/a\       pcm_config.sampleRate != SampleRate::RATE_192000 &&' \
     "$source_dir/BluetoothAudioSupportedCodecsDB.cpp"
+  # The V2.1 table is only used by LE Audio sessions, whose LC3 streams also
+  # run at 8 and 32 kHz.
   sed -i \
-    's/SampleRate_2_1::RATE_16000 | SampleRate_2_1::RATE_24000),/SampleRate_2_1::RATE_16000 | SampleRate_2_1::RATE_24000 |\n            SampleRate_2_1::RATE_192000),/' \
+    's/SampleRate_2_1::RATE_16000 | SampleRate_2_1::RATE_24000),/SampleRate_2_1::RATE_16000 | SampleRate_2_1::RATE_24000 |\n            SampleRate_2_1::RATE_192000 | SampleRate_2_1::RATE_8000 |\n            SampleRate_2_1::RATE_32000),/' \
     "$source_dir/BluetoothAudioSupportedCodecsDB_2_1.cpp"
   sed -i \
-    '/pcm_config.sampleRate != SampleRate_2_1::RATE_16000 &&/a\       pcm_config.sampleRate != SampleRate_2_1::RATE_192000 &&' \
+    '/pcm_config.sampleRate != SampleRate_2_1::RATE_16000 &&/a\       pcm_config.sampleRate != SampleRate_2_1::RATE_192000 &&\n       pcm_config.sampleRate != SampleRate_2_1::RATE_8000 &&\n       pcm_config.sampleRate != SampleRate_2_1::RATE_32000 &&' \
     "$source_dir/BluetoothAudioSupportedCodecsDB_2_1.cpp"
   for source in \
     "$source_dir/BluetoothAudioSupportedCodecsDB.cpp" \
@@ -94,6 +96,18 @@ if [[ "$mode" == pcm192 ]]; then
       exit 1
     fi
   done
+  for rate in RATE_8000 RATE_32000; do
+    if [[ $(grep -c "$rate" "$source_dir/BluetoothAudioSupportedCodecsDB_2_1.cpp") -ne 2 ]]; then
+      printf 'LE Audio %s source edit did not apply exactly once per site\n' \
+        "$rate" >&2
+      exit 1
+    fi
+  done
+fi
+
+capture_root="$repo_root/tools/bluetooth_audio_aidl_bridge/capture_metadata"
+if [[ "$mode" == capture ]]; then
+  python3 "$capture_root/patch_sources.py" session "$source_dir"
 fi
 
 sources=(
@@ -102,7 +116,12 @@ sources=(
   "$source_dir/BluetoothAudioSupportedCodecsDB.cpp"
   "$source_dir/BluetoothAudioSupportedCodecsDB_2_1.cpp"
 )
+if [[ "$mode" == capture ]]; then
+  sources+=("$capture_root/generated/vendor/marble/bluetooth/audio/1.0/CaptureAudioPortAll.cpp"
+            "$capture_root/generated/vendor/marble/bluetooth/audio/1.0/types.cpp")
+fi
 includes=(
+  -I"$capture_root/generated"
   -I"$source_dir"
   -I"$generated_2_1_headers"
   -I"$generated_2_0_headers"

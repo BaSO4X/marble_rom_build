@@ -1,0 +1,10 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+package vendor.marble.bluetooth.audio@1.0;
+
+// Raw legacy audio metadata, not a fabricated conversational context.
+struct CaptureTrack {
+    int32_t source;
+    float gain;
+    uint32_t destinationDevice;
+    string destinationAddress;
+};
